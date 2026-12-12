@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-12",
+  "unit": "kn",
+  "source": "RWS mast Cadzand wind (5.4 km) — measured",
+  "spot": "Riverwoods Beachclub",
+  "hours": {
+    "14": [
+      9.9,
+      14.2
+    ],
+    "15": [
+      9.9,
+      14.9
+    ]
+  },
+  "samples": {
+    "14": 20,
+    "15": 34
+  }
+}
