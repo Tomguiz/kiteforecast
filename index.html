@@ -5999,7 +5999,7 @@ function openForecastDay(dateStr,idx){
     +`<div class="fg-scroll"><table class="fg">${t}</table></div>
     <div class="fg-foot">
       <button class="fg-more" onclick="toggleForecastDetail('${dateStr}',${idx})">${
-        detail?'\u25b4 Less':'\u25be Details'}</button>
+        detail?'\u25b4 Less':'\u25be More details'}</button>
       <button class="fg-more" onclick="openDayPrefs()" title="Choose which rows appear here">\u2699 Columns</button>
       <!-- Session confirmation still lives in the modal. Until it moves in
            here, this is the only way to reach it from a day, so removing the
@@ -6090,7 +6090,7 @@ function openDayPrefs(){
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">
         <div>
           <div style="font-size:1rem;font-weight:800;color:#f1f5f9">\u2699 Columns</div>
-          <div style="font-size:.78rem;color:#64748b;margin-top:2px">Shown in every day you open. Details still shows everything.</div>
+          <div style="font-size:.78rem;color:#64748b;margin-top:2px">Shown in every day you open. More details still shows everything.</div>
         </div>
         <button onclick="closeDayPrefs()" style="background:none;border:none;color:#64748b;font-size:1.2rem;cursor:pointer;padding:4px">\u2715</button>
       </div>
