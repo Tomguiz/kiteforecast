@@ -435,7 +435,8 @@
       .fday-head { grid-template-columns:62px 42px 1fr 52px 26px 24px; gap:8px; padding:9px 10px; }
       .fd-win, .fd-rate { display:none; }
       /* Sixteen columns share about 150px here: no room for a number in each. */
-      .fd-ribbon { gap:1px; }
+      /* room above the bars for the one peak number, which sits over its gust tick */
+      .fd-ribbon { gap:1px; height:50px; padding-top:11px; box-sizing:border-box; }
       .fd-ribbon i b { font-size:0; padding:0; }
       .fd-ribbon i em { display:block; }
       .fd-date { font-size:.78rem; }
