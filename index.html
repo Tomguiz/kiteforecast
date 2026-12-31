@@ -803,6 +803,12 @@
     .fav-turb path, .fav-turb circle { fill:currentColor; }
     @keyframes fav-turb { to { transform:rotate(360deg); } }
     .fav-turb.is-still svg { animation-play-state:paused; }
+    .fav-card.has-fx { isolation:isolate; }
+    .fav-card > .tds-fx { z-index:-1; }
+    .fav-card > .tds-fx.rain s, .fav-card > .tds-fx.storm s { animation-name:fav-rain; width:2px; height:15px; top:-16px; background:linear-gradient(180deg,transparent,rgba(125,211,252,.95)); }
+    .fav-card > .tds-fx.snow s { animation-name:fav-snow; }
+    @keyframes fav-rain { to { transform:translateY(190px); } }
+    @keyframes fav-snow { 0% { transform:translate(0,0); } 50% { transform:translate(5px,90px); } 100% { transform:translate(-3px,180px); } }
     .fav-wx { position:absolute; right:64px; bottom:52px; font-size:13px; line-height:1; pointer-events:none; }
     .fav-turb.is-still { opacity:.55; }
     .fav-card.is-windy-1 .fav-turb { color:#fbbf24; }
@@ -4917,11 +4923,19 @@ function renderHintChips(){
       let _noLive=false;
       // The weather at the spot for the current hour, as the same animated sign
       // the day cards use. It sits left of the turbine.
+      // Rain, snow or a storm at the spot right now falls across the whole card,
+      // behind the text - the same effect as on the day cards.
+      const _showFx=code=>{
+        card.querySelector('.tds-fx')?.remove();
+        const html=code==null?'':tdsFxHTML(code);
+        card.classList.toggle('has-fx',!!html);
+        if(html) card.insertAdjacentHTML('afterbegin',html);
+      };
       const _showWx=now=>{
         let wxEl=card.querySelector('.fav-wx');
-        if(!now||now.code==null){ if(wxEl) wxEl.remove(); return; }
+        if(!now||now.code==null){ if(wxEl){ wxEl.remove(); _showFx(null); } return; }
         if(!wxEl){ wxEl=document.createElement('span'); wxEl.className='fav-wx'; card.appendChild(wxEl); }
-        if(wxEl.dataset.code!==String(now.code)){ wxEl.dataset.code=String(now.code); wxEl.innerHTML=wxSignHTML(now.code); }
+        if(wxEl.dataset.code!==String(now.code)){ wxEl.dataset.code=String(now.code); wxEl.innerHTML=wxSignHTML(now.code); _showFx(now.code); }
       };
       const _forecastWind=()=>{
         const now=_fxNow(chipBestForSpot(f.lat,f.lon));

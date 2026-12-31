@@ -353,10 +353,21 @@ test('the card shows the animated weather sign of the current hour', async ({ go
 
   await seedCode(61);   // rain
   await expect(card.locator('.fav-wx .wxa')).toHaveAttribute('data-wx', 'rain');
+  // Rain at the spot falls across the whole card.
+  await expect(card.locator('.tds-fx.rain s')).toHaveCount(8);
+  expect(await card.locator('.tds-fx.rain s').first().evaluate(e => getComputedStyle(e).animationName)).toBe('fav-rain');
   await expect(card.locator('.fav-card-live')).toContainText('17 kn');   // the live number is untouched
   await seedCode(0);    // clear sky: the sign follows the hour
   await expect(card.locator('.fav-wx .wxa')).toHaveAttribute('data-wx', 'sun');
+  await expect(card.locator('.tds-fx')).toHaveCount(0);   // the rain stops with it
+  await seedCode(73);   // snow
+  await expect(card.locator('.tds-fx.snow s')).toHaveCount(7);
+  await seedCode(95);   // storm
+  await expect(card.locator('.tds-fx.storm')).toHaveCount(1);
+  await seedCode(0);
   await expect(card.locator('.fav-wx')).toHaveCount(1);
+  await seedCode(61);
   await seedCode(null);
   await expect(card.locator('.fav-wx')).toHaveCount(0);
+  await expect(card.locator('.tds-fx')).toHaveCount(0);
 });
