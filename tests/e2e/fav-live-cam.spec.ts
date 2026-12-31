@@ -371,3 +371,69 @@ test('the card shows the animated weather sign of the current hour', async ({ go
   await expect(card.locator('.fav-wx')).toHaveCount(0);
   await expect(card.locator('.tds-fx')).toHaveCount(0);
 });
+
+test('fine weather shows on the whole card: sun by day, clouds that drift', async ({ gotoApp, page }) => {
+  await gotoApp('signedIn');
+  await render(page);
+  const card = page.locator('.fav-card').first();
+  const seed = (code: number, day: number) => page.evaluate(([code, day]: any) => {
+    const t = new Date().toISOString().slice(0, 13);
+    chipBestCache['51.3627,3.3062|'] = { days10: [], hrs: { utc: 0, h: [{ t, kn: 12, dir: 250, code, day }] } };
+    favRefreshWind();
+  }, [code, day]);
+
+  await seed(0, 1);   // clear sky, daytime
+  await expect(card.locator('.fav-sky.sun .fs-sun')).toHaveCount(1);
+  await expect(card.locator('.fav-sky .fs-cloud')).toHaveCount(0);
+  expect(await card.locator('.fs-sun').evaluate(e => getComputedStyle(e).animationName)).toBe('fs-glow');
+
+  await seed(2, 1);   // a few clouds: the sun stays, two clouds drift
+  await expect(card.locator('.fav-sky.mix .fs-sun')).toHaveCount(1);
+  await expect(card.locator('.fav-sky.mix .fs-cloud')).toHaveCount(2);
+  expect(await card.locator('.fs-cloud').first().evaluate(e => getComputedStyle(e).animationName)).toBe('fs-drift');
+
+  await seed(3, 1);   // overcast: clouds only
+  await expect(card.locator('.fav-sky.cloud .fs-cloud')).toHaveCount(3);
+  await expect(card.locator('.fs-sun')).toHaveCount(0);
+
+  await seed(0, 0);   // clear night: no sun
+  await expect(card.locator('.fav-sky')).toHaveCount(0);
+  await seed(2, 0);   // a few clouds at night: clouds, no sun
+  await expect(card.locator('.fs-cloud')).toHaveCount(2);
+  await expect(card.locator('.fs-sun')).toHaveCount(0);
+
+  await seed(61, 1);  // rain replaces the fine-weather sky
+  await expect(card.locator('.fav-sky')).toHaveCount(0);
+  await expect(card.locator('.tds-fx.rain')).toHaveCount(1);
+
+  // Rain, like the sun and the clouds, stays on the right half of the card.
+  const half = async (sel: string) => card.evaluate((c, sel) => {
+    const r = c.getBoundingClientRect(), f = c.querySelector(sel)!.getBoundingClientRect();
+    return [(f.left - r.left) / r.width, (r.right - f.right) / r.width];
+  }, sel);
+  const [rl, rr] = await half('.tds-fx');
+  expect(rl).toBeGreaterThan(0.4); expect(rr).toBeLessThan(0.02);
+  await seed(2, 1);
+  const [sl, sr] = await half('.fav-sky');
+  expect(sl).toBeGreaterThan(0.4); expect(sr).toBeLessThan(0.02);
+});
+
+test('the kept forecast hours know day from night', async ({ gotoApp, page }) => {
+  await gotoApp('signedIn');
+  const flags = await page.evaluate(() => {
+    const d = new Date(Date.now()).toISOString().slice(0, 10);
+    const wx = { utc_offset_seconds: 0, daily: { time: [d], sunrise: [d + 'T08:00'], sunset: [d + 'T17:00'] },
+      hourly: { time: [] as string[], windspeed_10m: [] as number[], winddirection_10m: [] as number[], weather_code: [] as number[] } };
+    for (let h = 0; h < 24; h++) { wx.hourly.time.push(`${d}T${String(h).padStart(2, '0')}:00`); wx.hourly.windspeed_10m.push(5); wx.hourly.winddirection_10m.push(200); wx.hourly.weather_code.push(0); }
+    const all: Record<string, number> = {};
+    // _fxHours keeps hours from "now" on; read every hour by moving the clock.
+    const real = Date.now;
+    try { (Date as any).now = () => new Date(d + 'T00:30:00Z').getTime(); _fxHours(wx).h.forEach((x: any) => { all[x.t.slice(11)] = x.day; }); }
+    finally { (Date as any).now = real; }
+    return all;
+  });
+  expect(flags['07']).toBe(0);
+  expect(flags['08']).toBe(1);
+  expect(flags['17']).toBe(1);
+  expect(flags['18']).toBe(0);
+});

@@ -804,7 +804,29 @@
     @keyframes fav-turb { to { transform:rotate(360deg); } }
     .fav-turb.is-still svg { animation-play-state:paused; }
     .fav-card.has-fx { isolation:isolate; }
+    .fav-sky { position:absolute; inset:0; z-index:-1; overflow:hidden; border-radius:inherit; pointer-events:none; }
+    .fs-sun { position:absolute; right:-46px; top:-46px; width:150px; height:150px; border-radius:50%;
+      background:radial-gradient(circle,rgba(253,224,71,.42) 0,rgba(253,224,71,.16) 34%,transparent 66%); animation:fs-glow 4s ease-in-out infinite; }
+    .fs-sun::before { content:''; position:absolute; inset:-30px; border-radius:50%;
+      background:repeating-conic-gradient(rgba(253,224,71,.2) 0 7deg,transparent 7deg 30deg);
+      -webkit-mask:radial-gradient(circle,transparent 30%,#000 34%,transparent 70%); mask:radial-gradient(circle,transparent 30%,#000 34%,transparent 70%);
+      animation:fs-rays 40s linear infinite; }
+    @keyframes fs-glow { 0%,100% { transform:scale(1); opacity:.85; } 50% { transform:scale(1.08); opacity:1; } }
+    @keyframes fs-rays { to { transform:rotate(360deg); } }
+    .fs-cloud { position:absolute; left:0; top:14%; width:54px; height:16px; border-radius:16px; background:rgba(203,213,225,.2);
+      animation:fs-drift 22s linear infinite; }
+    .fs-cloud::before { content:''; position:absolute; left:12px; top:-9px; width:24px; height:22px; border-radius:50%; background:inherit; }
+    .fs-cloud::after { content:''; position:absolute; left:28px; top:-5px; width:17px; height:16px; border-radius:50%; background:inherit; }
+    .fs-cloud:nth-of-type(2) { top:52%; transform-origin:left; scale:.75; animation-duration:30s; animation-delay:-12s; }
+    .fs-cloud:nth-of-type(3) { top:76%; scale:1.2; animation-duration:26s; animation-delay:-19s; }
+    .fav-sky.mix .fs-cloud:nth-of-type(1) { animation-delay:-4s; }
+    @keyframes fs-drift { from { transform:translateX(-80px); } to { transform:translateX(calc(var(--fw-w,300px) + 30px)); } }
+    @media (prefers-reduced-motion:reduce) { .fs-sun, .fs-sun::before, .fs-cloud { animation:none; } }
     .fav-card > .tds-fx { z-index:-1; }
+    /* The sky stays on the right half of the card and fades in from the left,
+       so the spot name and the wind number on the left stay clean. */
+    .fav-card > .tds-fx, .fav-card > .fav-sky { left:48%; border-top-left-radius:0; border-bottom-left-radius:0;
+      -webkit-mask:linear-gradient(90deg,transparent,#000 28%); mask:linear-gradient(90deg,transparent,#000 28%); }
     .fav-card > .tds-fx.rain s, .fav-card > .tds-fx.storm s { animation-name:fav-rain; width:2px; height:15px; top:-16px; background:linear-gradient(180deg,transparent,rgba(125,211,252,.95)); }
     .fav-card > .tds-fx.snow s { animation-name:fav-snow; }
     @keyframes fav-rain { to { transform:translateY(190px); } }
@@ -2528,6 +2550,16 @@ const FAV_WIND_REFRESH_MS=60000;
 function favRefreshWind(){ document.querySelectorAll('.fav-card').forEach(c=>{ if(c._refreshWind) c._refreshWind(); }); }
 setInterval(()=>{ if(document.visibilityState==='visible') favRefreshWind(); },FAV_WIND_REFRESH_MS);
 const FAV_TURB_SVG='<svg viewBox="-11 -11 22 22"><g><path d="M0 0L1.7-10.5L-1.7-10.5Z"/><path d="M0 0L1.7-10.5L-1.7-10.5Z" transform="rotate(120)"/><path d="M0 0L1.7-10.5L-1.7-10.5Z" transform="rotate(240)"/><circle r="2"/></g></svg>';
+// Whole-card sky for a favourite in fine weather: sun (clear), sun + 2 clouds
+// (a few clouds), 3 clouds (overcast). No sun at night.
+const FAV_SKY_CLOUDS={sun:0,mix:2,cloud:3};
+function favSkyHTML(code,day){
+  const k=wxKind(code); if(!(k in FAV_SKY_CLOUDS)) return '';
+  const sun=(k==='sun'||k==='mix')&&day!==false;
+  const n=FAV_SKY_CLOUDS[k];
+  if(!sun&&!n) return '';
+  return `<div class="fav-sky ${k}" aria-hidden="true">${sun?'<i class="fs-sun"></i>':''}${'<b class="fs-cloud"></b>'.repeat(n)}</div>`;
+}
 const FAV_GUST_SVG='<svg viewBox="0 0 64 26"><path d="M2 9H40a6 6 0 1 0-6-6"/><path d="M2 16H52a5 5 0 1 1-5 5"/><path d="M12 23H30"/></svg>';
 // How far the wind may sit from one of a spot's listed good directions and
 // still count. The dirs are stored on the 8-point compass, so ±22.5° covered
@@ -3704,7 +3736,7 @@ const CHIP_CACHE_TTL=60*60*1000; // 1 hour
 // v3: entries written before CONFIDENT_DAYS hold sixteen days per spot, six of
 // them the GFS outlook this app no longer counts. Reading them back would put
 // day-14 sessions in the compare table for another hour.
-const CHIP_CACHE_LS_KEY='kf_chipCache_v8'; // v6: days10 carries the best-hours wind and gust averages the rating reads
+const CHIP_CACHE_LS_KEY='kf_chipCache_v9'; // v6: days10 carries the best-hours wind and gust averages the rating reads
 let _chipCacheTs=0; // timestamp when this cache epoch started
 
 function _loadChipCacheFromLS(){
@@ -3848,9 +3880,13 @@ function _fxHours(wx){
     const utc=wx.utc_offset_seconds||0;
     const nowH=new Date(Date.now()+utc*1000).toISOString().slice(0,13);
     const i0=Math.max(0,wx.hourly.time.findIndex(t=>t.slice(0,13)>=nowH));
+    // Daylight per date, so a clear night does not show a sun on the card.
+    const sun={};
+    (wx.daily?.time||[]).forEach((d,i)=>{ sun[d]=[wx.daily.sunrise?.[i]?.slice(0,13),wx.daily.sunset?.[i]?.slice(0,13)]; });
+    const isDay=t=>{ const r=sun[t.slice(0,10)]; return !r||!r[0]||!r[1]?true:(t>=r[0]&&t<=r[1]); };
     return {utc,h:wx.hourly.time.slice(i0,i0+FX_HOURS_KEPT).map((t,k)=>({t:t.slice(0,13),
       kn:toKnotsR(wx.hourly.windspeed_10m[i0+k]),dir:wx.hourly.winddirection_10m[i0+k],
-      code:wx.hourly.weather_code?wx.hourly.weather_code[i0+k]:null}))};
+      code:wx.hourly.weather_code?wx.hourly.weather_code[i0+k]:null,day:isDay(t.slice(0,13))?1:0}))};
   }catch(e){ return null; }
 }
 // Forecast wind for the current hour from a chip cache entry, or null.
@@ -3858,7 +3894,7 @@ function _fxNow(entry){
   const hrs=entry&&entry.hrs; if(!hrs||!hrs.h) return null;
   const nowH=new Date(Date.now()+hrs.utc*1000).toISOString().slice(0,13);
   const hit=hrs.h.find(x=>x.t===nowH);
-  return hit&&hit.kn!=null?{kn:hit.kn,dir:hit.dir,code:hit.code??null}:null;
+  return hit&&hit.kn!=null?{kn:hit.kn,dir:hit.dir,code:hit.code??null,day:hit.day!==0}:null;
 }
 
 // Count a spot's rideable days out of one forecast payload. Shared by the
@@ -4925,17 +4961,23 @@ function renderHintChips(){
       // the day cards use. It sits left of the turbine.
       // Rain, snow or a storm at the spot right now falls across the whole card,
       // behind the text - the same effect as on the day cards.
-      const _showFx=code=>{
-        card.querySelector('.tds-fx')?.remove();
-        const html=code==null?'':tdsFxHTML(code);
+      // Fine weather shows too: a sun that shines from the corner by day, and
+      // clouds that drift across when there are some.
+      const _showFx=(code,day)=>{
+        card.querySelector('.tds-fx')?.remove(); card.querySelector('.fav-sky')?.remove();
+        const html=code==null?'':(tdsFxHTML(code)||favSkyHTML(code,day));
         card.classList.toggle('has-fx',!!html);
-        if(html) card.insertAdjacentHTML('afterbegin',html);
+        if(!html) return;
+        card.insertAdjacentHTML('afterbegin',html);
+        const sky=card.firstElementChild;
+        sky.style.setProperty('--fw-w',(sky.offsetWidth||160)+'px');
       };
       const _showWx=now=>{
         let wxEl=card.querySelector('.fav-wx');
         if(!now||now.code==null){ if(wxEl){ wxEl.remove(); _showFx(null); } return; }
         if(!wxEl){ wxEl=document.createElement('span'); wxEl.className='fav-wx'; card.appendChild(wxEl); }
-        if(wxEl.dataset.code!==String(now.code)){ wxEl.dataset.code=String(now.code); wxEl.innerHTML=wxSignHTML(now.code); _showFx(now.code); }
+        const sig=now.code+'|'+(now.day?1:0);
+        if(wxEl.dataset.code!==sig){ wxEl.dataset.code=sig; wxEl.innerHTML=wxSignHTML(now.code); _showFx(now.code,now.day); }
       };
       const _forecastWind=()=>{
         const now=_fxNow(chipBestForSpot(f.lat,f.lon));
