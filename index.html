@@ -803,6 +803,7 @@
     .fav-turb path, .fav-turb circle { fill:currentColor; }
     @keyframes fav-turb { to { transform:rotate(360deg); } }
     .fav-turb.is-still svg { animation-play-state:paused; }
+    .fav-wx { position:absolute; right:64px; bottom:52px; font-size:13px; line-height:1; pointer-events:none; }
     .fav-turb.is-still { opacity:.55; }
     .fav-card.is-windy-1 .fav-turb { color:#fbbf24; }
     .fav-card.is-windy-2 .fav-turb { color:#fb923c; }
@@ -3697,7 +3698,7 @@ const CHIP_CACHE_TTL=60*60*1000; // 1 hour
 // v3: entries written before CONFIDENT_DAYS hold sixteen days per spot, six of
 // them the GFS outlook this app no longer counts. Reading them back would put
 // day-14 sessions in the compare table for another hour.
-const CHIP_CACHE_LS_KEY='kf_chipCache_v7'; // v6: days10 carries the best-hours wind and gust averages the rating reads
+const CHIP_CACHE_LS_KEY='kf_chipCache_v8'; // v6: days10 carries the best-hours wind and gust averages the rating reads
 let _chipCacheTs=0; // timestamp when this cache epoch started
 
 function _loadChipCacheFromLS(){
@@ -3842,7 +3843,8 @@ function _fxHours(wx){
     const nowH=new Date(Date.now()+utc*1000).toISOString().slice(0,13);
     const i0=Math.max(0,wx.hourly.time.findIndex(t=>t.slice(0,13)>=nowH));
     return {utc,h:wx.hourly.time.slice(i0,i0+FX_HOURS_KEPT).map((t,k)=>({t:t.slice(0,13),
-      kn:toKnotsR(wx.hourly.windspeed_10m[i0+k]),dir:wx.hourly.winddirection_10m[i0+k]}))};
+      kn:toKnotsR(wx.hourly.windspeed_10m[i0+k]),dir:wx.hourly.winddirection_10m[i0+k],
+      code:wx.hourly.weather_code?wx.hourly.weather_code[i0+k]:null}))};
   }catch(e){ return null; }
 }
 // Forecast wind for the current hour from a chip cache entry, or null.
@@ -3850,7 +3852,7 @@ function _fxNow(entry){
   const hrs=entry&&entry.hrs; if(!hrs||!hrs.h) return null;
   const nowH=new Date(Date.now()+hrs.utc*1000).toISOString().slice(0,13);
   const hit=hrs.h.find(x=>x.t===nowH);
-  return hit&&hit.kn!=null?{kn:hit.kn,dir:hit.dir}:null;
+  return hit&&hit.kn!=null?{kn:hit.kn,dir:hit.dir,code:hit.code??null}:null;
 }
 
 // Count a spot's rideable days out of one forecast payload. Shared by the
@@ -4913,9 +4915,18 @@ function renderHintChips(){
       // No mast nearby: fall back on the forecast for this hour, and say so -
       // the number is labelled as a forecast and carries no LIVE pill.
       let _noLive=false;
+      // The weather at the spot for the current hour, as the same animated sign
+      // the day cards use. It sits left of the turbine.
+      const _showWx=now=>{
+        let wxEl=card.querySelector('.fav-wx');
+        if(!now||now.code==null){ if(wxEl) wxEl.remove(); return; }
+        if(!wxEl){ wxEl=document.createElement('span'); wxEl.className='fav-wx'; card.appendChild(wxEl); }
+        if(wxEl.dataset.code!==String(now.code)){ wxEl.dataset.code=String(now.code); wxEl.innerHTML=wxSignHTML(now.code); }
+      };
       const _forecastWind=()=>{
-        if(!_noLive) return;
         const now=_fxNow(chipBestForSpot(f.lat,f.lon));
+        _showWx(now);
+        if(!_noLive) return;
         if(!now){ l4txt.textContent='No live reading'; l4.title=''; showWind(null); return; }
         const deg=now.dir==null?'':` ${dirArrow(now.dir)} ${Math.round(now.dir)}\u00b0`;
         l4txt.textContent=`${now.kn} kn${deg} \u00b7 forecast`;
@@ -4938,6 +4949,7 @@ function renderHintChips(){
         l4txt.textContent=`${live.speedKn} kn${deg}`;
         l4.title=`Measured now at ${live.stationName} \u00b7 ${live.distanceKm.toFixed(1)} km away`;
         showWind(live.speedKn);
+        _showWx(_fxNow(chipBestForSpot(f.lat,f.lon)));
         const firing=_rwsIsFiringNow(live.speedKn,live.dirDeg,_liveDirs);
         l4.classList.toggle('is-firing',firing); l4ico.textContent=firing?'\uD83D\uDD25':'\uD83D\uDCE1';
       }).catch(_liveMissing);
