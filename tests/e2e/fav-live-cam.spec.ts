@@ -248,12 +248,17 @@ test('a wind turbine turns on the card, faster as the live reading rises', async
   await expect(card.locator('.fav-turb')).toHaveCount(1);
   expect(await card.locator('.fav-turb svg').evaluate(e => getComputedStyle(e).animationName)).toBe('fav-turb');
   const slow = await dur();
-  expect(slow).toBeCloseTo(2, 1);
+  expect(slow).toBeCloseTo(2.83, 1);   // (24/12)^1.5
   await render(page, { live: live(30) });
   expect(await dur()).toBeLessThan(slow);
 
-  await render(page, { live: live(2) });
-  await expect(card.locator('.fav-turb')).toHaveCount(0);
+  // Under 5 kn the turbine stays on the card, standing still.
+  await render(page, { live: live(4) });
+  await expect(card.locator('.fav-turb.is-still')).toHaveCount(1);
+  expect(await card.locator('.fav-turb svg').evaluate(e => getComputedStyle(e).animationPlayState)).toBe('paused');
+  await render(page, { live: live(5) });
+  await expect(card.locator('.fav-turb.is-still')).toHaveCount(0);
+  expect(await card.locator('.fav-turb svg').evaluate(e => getComputedStyle(e).animationPlayState)).toBe('running');
   await render(page, { live: null });
   await expect(card.locator('.fav-turb')).toHaveCount(0);
 });
@@ -313,13 +318,14 @@ test('the turbine slows as the wind drops and speeds up as it rises, without a r
   };
 
   const seen: number[] = [await dur()];
-  for (const kn of [24, 18, 12, 6, 3]) { await read(kn); seen.push(await dur()); await expect(card.locator('.fav-card-live')).toContainText(`${kn} kn`); }
-  // 30, 24, 18, 12, 6, 3 kn: each step turns slower than the one before.
-  for (let i = 1; i < seen.length; i++) expect(seen[i], `step ${i}`).toBeGreaterThan(seen[i - 1]);
-  expect(seen[1]).toBeCloseTo(1, 1);   // 24 kn = one turn a second
-  expect(seen[5]).toBeCloseTo(8, 1);   // 3 kn = one turn in 8 seconds
+  for (const kn of [27, 24, 21, 18, 15, 12, 9, 6]) { await read(kn); seen.push(await dur()); await expect(card.locator('.fav-card-live')).toContainText(`${kn} kn`); }
+  // 30 down to 6 kn in steps of 3: each step turns clearly slower than the one
+  // before, by at least 15%, so a few knots are visible to the eye.
+  for (let i = 1; i < seen.length; i++) expect(seen[i] / seen[i - 1], `step ${i}`).toBeGreaterThan(1.15);
+  expect(seen[2]).toBeCloseTo(1, 1);   // 24 kn = one turn a second
+  expect(seen[8]).toBeCloseTo(8, 1);   // 6 kn = one turn in 8 seconds
 
-  // The gust level follows too: none at 3 kn, back to the top level at 31.
+  // The gust level follows too: none at 6 kn, back to the top level at 31.
   await expect(card).not.toHaveClass(/is-windy/);
   await expect(card.locator('.fav-wind')).toHaveCount(0);
   await read(31);
@@ -327,6 +333,8 @@ test('the turbine slows as the wind drops and speeds up as it rises, without a r
   expect(await dur()).toBeLessThan(seen[0] + 0.01);
   await expect(card.locator('.fav-turb')).toHaveCount(1);   // never duplicated
 
-  await read(2);   // too little wind to turn
+  await read(4);   // under 5 kn: standing still, not gone
+  await expect(card.locator('.fav-turb.is-still')).toHaveCount(1);
+  await read(null);   // no reading and no forecast: no turbine
   await expect(card.locator('.fav-turb')).toHaveCount(0);
 });
