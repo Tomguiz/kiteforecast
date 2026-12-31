@@ -751,6 +751,10 @@
       border:1px solid rgba(148,163,184,.22); background:rgba(148,163,184,.06);
       transition:border-color .18s, background .18s; }
     .gd-card:hover { border-color:rgba(148,163,184,.5); background:rgba(148,163,184,.13); }
+    /* Today's card is outlined in the app's gold: the one day you can still
+       act on right now stands out from the days ahead. */
+    .gd-card.gd-today { border-color:#fbbf24; box-shadow:0 0 0 1px #fbbf24, 0 0 12px rgba(251,191,36,.28); }
+    .gd-card.gd-today:hover { border-color:#fcd34d; }
     .gd-date { font-size:.74rem; font-weight:800; color:var(--text); }
     .gd-date span { font-weight:500; color:var(--tdim); margin-left:3px; }
     .gd-kn { font-size:.8rem; font-weight:800; }
@@ -4666,6 +4670,7 @@ function renderGoodDaysSection(){
       const c=document.createElement('div');
       c.className='gd-card';
       const dt0=fmtDate(d.dateStr), dt=dt0;
+      if(dt0.short==='Today') c.classList.add('gd-today');
       c.title=`Open ${f.name} \u2014 ${dt0.full}`;
       // Land on the hourly breakdown for THIS day, not the spot's 16-day grid:
       // the card already answered "which day", so making the rider find it

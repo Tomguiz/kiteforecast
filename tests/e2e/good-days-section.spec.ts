@@ -284,3 +284,21 @@ test('clicking a good day lands on that day’s hourly view, not the 16-day grid
   await expect(page.locator('#fdb-2026-08-26 table.fg')).toBeVisible();
   await expect(page.locator('#modalOverlay')).toBeHidden();
 });
+
+test('only today’s card is outlined', async ({ gotoApp, page }) => {
+  await gotoApp('signedIn');
+  const iso = (off: number) => { const d = new Date(); d.setDate(d.getDate() + off);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  await seed(page, {
+    favs: [RW], belled: ['Riverwoods Beachclub'],
+    cache: { 'Riverwoods Beachclub': [day(iso(0), 4, 18, 9, 'SW'), day(iso(1), 3, 18, 8, 'S'), day(iso(2), 6, 18, 8, 'W')] },
+  });
+
+  const cards = page.locator('#goodDaysSection .gd-card');
+  await expect(cards).toHaveCount(3);
+  await expect(cards.nth(0)).toHaveClass(/gd-today/);
+  await expect(page.locator('#goodDaysSection .gd-card.gd-today')).toHaveCount(1);
+  const [today, tomorrow] = await cards.evaluateAll(els => els.slice(0, 2).map(e => getComputedStyle(e).borderTopColor));
+  expect(today).toBe('rgb(251, 191, 36)');
+  expect(tomorrow).not.toBe(today);
+});
