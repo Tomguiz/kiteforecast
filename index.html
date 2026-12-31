@@ -802,6 +802,8 @@
     .fav-turb svg { position:absolute; left:0; top:0; width:22px; height:22px; animation:fav-turb var(--ft-d,2s) linear infinite; }
     .fav-turb path, .fav-turb circle { fill:currentColor; }
     @keyframes fav-turb { to { transform:rotate(360deg); } }
+    .fav-turb.is-still svg { animation-play-state:paused; }
+    .fav-turb.is-still { opacity:.55; }
     .fav-card.is-windy-1 .fav-turb { color:#fbbf24; }
     .fav-card.is-windy-2 .fav-turb { color:#fb923c; }
     .fav-card.is-windy-3 .fav-turb { color:#f87171; }
@@ -2508,10 +2510,12 @@ const FIRING_MIN_KN=15;
 // Strictly above, so 21 / 25 / 30 kn are the first speeds of each level.
 const FAV_WINDY_KN=[20,24,29];
 const FAV_WINDY_STREAKS=[0,2,3,5];
-// The turbine turns once every 24/kn seconds (24 kn = one turn a second),
-// never faster than FAV_TURB_MIN_S; below FAV_TURB_MIN_KN it is not shown.
-const FAV_TURB_MIN_KN=3, FAV_TURB_MIN_S=.35;
-const favTurbSeconds=kn=>Math.max(FAV_TURB_MIN_S,24/kn);
+// The turbine stands still below FAV_TURB_MIN_KN. From there one turn lasts
+// (24/kn)^1.5 seconds, kept between FAV_TURB_MIN_S and FAV_TURB_MAX_S: 24 kn is
+// one turn a second, and the power makes each few knots visibly different
+// (5 kn 8 s, 10 kn 3.7 s, 15 kn 2 s, 20 kn 1.3 s, 30 kn 0.7 s, 40 kn 0.46 s).
+const FAV_TURB_MIN_KN=5, FAV_TURB_MIN_S=.3, FAV_TURB_MAX_S=8, FAV_TURB_POWER=1.5;
+const favTurbSeconds=kn=>Math.min(FAV_TURB_MAX_S,Math.max(FAV_TURB_MIN_S,Math.pow(24/kn,FAV_TURB_POWER)));
 // The favourite cards read the wind again this often while the page is visible.
 const FAV_WIND_REFRESH_MS=60000;
 function favRefreshWind(){ document.querySelectorAll('.fav-card').forEach(c=>{ if(c._refreshWind) c._refreshWind(); }); }
@@ -4883,14 +4887,17 @@ function renderHintChips(){
       // gust level is rebuilt only when it changes.
       const showWind=kn=>{
         let tb=card.querySelector('.fav-turb');
-        if(kn>=FAV_TURB_MIN_KN){
+        if(kn==null){ if(tb) tb.remove(); }
+        else{
           if(!tb){
             tb=document.createElement('span'); tb.className='fav-turb'; tb.setAttribute('aria-hidden','true');
             tb.innerHTML=FAV_TURB_SVG; card.appendChild(tb);
           }
-          tb.style.setProperty('--ft-d',favTurbSeconds(kn).toFixed(2)+'s');
-        }else if(tb) tb.remove();
-        const windy=FAV_WINDY_KN.filter(k=>kn>k).length;
+          const still=kn<FAV_TURB_MIN_KN;
+          tb.classList.toggle('is-still',still);
+          if(!still) tb.style.setProperty('--ft-d',favTurbSeconds(kn).toFixed(2)+'s');
+        }
+        const windy=FAV_WINDY_KN.filter(k=>(kn||0)>k).length;
         if(String(windy)===card.dataset.windy) return;
         card.dataset.windy=String(windy);
         card.classList.remove('is-windy','is-windy-1','is-windy-2','is-windy-3');
@@ -4909,7 +4916,7 @@ function renderHintChips(){
       const _forecastWind=()=>{
         if(!_noLive) return;
         const now=_fxNow(chipBestForSpot(f.lat,f.lon));
-        if(!now){ l4txt.textContent='No live reading'; l4.title=''; showWind(0); return; }
+        if(!now){ l4txt.textContent='No live reading'; l4.title=''; showWind(null); return; }
         const deg=now.dir==null?'':` ${dirArrow(now.dir)} ${Math.round(now.dir)}\u00b0`;
         l4txt.textContent=`${now.kn} kn${deg} \u00b7 forecast`;
         l4.title='No wind mast near this spot. Forecast for the current hour.';
