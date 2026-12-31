@@ -2,11 +2,11 @@ import { test, expect } from '../fixtures/auth';
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-// A day-card's sparkline should highlight, in bright green, the hours that form
-// the 2h+ consecutive good-wind window — the same hours dayGoodHours counts.
-// dayGoodWindowMask(hours, dirOK?) returns a boolean per hour (true = part of a
-// 2+ consecutive qualifying run). tdsSparkSVG(kn, color, mask) overlays a green
-// segment on the masked points, leaving the rest of the line its base color.
+// A day-card's hour bars should colour the hours that form the 2h+ consecutive
+// good-wind window — the same hours dayGoodHours counts — and leave every other
+// hour grey. dayGoodWindowMask(hours, dirOK?) returns a boolean per hour (true =
+// part of a 2+ consecutive qualifying run). tdsBarsHTML(hours, mask) draws one
+// column per hour and marks the masked ones `on`.
 
 test('dayGoodWindowMask marks the consecutive qualifying run and nothing else', async ({ gotoApp, page }) => {
   await gotoApp('signedOut');
@@ -41,26 +41,35 @@ test('dayGoodWindowMask is all-false when there is no 2h consecutive run', async
   expect(mask).toEqual([false, false, false]);
 });
 
-test('tdsSparkSVG draws a green window overlay when a mask is provided', async ({ gotoApp, page }) => {
+test('tdsBarsHTML colours the masked hours and greys the rest', async ({ gotoApp, page }) => {
   await gotoApp('signedOut');
-  const { withMask, withoutMask } = await page.evaluate(() => {
-    const kn = [8, 10, 18, 22, 24, 9];
+  const r = await page.evaluate(() => {
+    const hrs = [8, 10, 18, 22, 24, 9].map(kn => ({ kn, gustKn: kn + 8 }));
     const mask = [false, false, true, true, true, false];
-    return {
-      withMask: tdsSparkSVG(kn, '#f97316', mask),
-      withoutMask: tdsSparkSVG(kn, '#f97316'),
+    const read = (html: string) => {
+      const d = document.createElement('div'); d.innerHTML = html;
+      return [...d.querySelectorAll('.tds-bars i')].map(i => ({
+        on: i.classList.contains('on'),
+        bar: (i.querySelector('b') as HTMLElement).style.background,
+        gust: !!i.querySelector('u'),
+      }));
     };
+    const grey = (() => { const d = document.createElement('i'); d.style.background = TDS_BAR_OFF; return d.style.background; })();
+    return { withMask: read(tdsBarsHTML(hrs, mask)), withoutMask: read(tdsBarsHTML(hrs)), grey };
   });
-  // the green overlay polyline uses the session-green color #4ade80
-  expect(withMask).toContain('#4ade80');
-  expect(withMask.match(/<polyline/g)?.length).toBeGreaterThan(1); // base + green overlay
-  // no mask → no green overlay
-  expect(withoutMask).not.toContain('#4ade80');
+  expect(r.withMask.map(c => c.on)).toEqual([false, false, true, true, true, false]);
+  // one column per hour, each with its gust tick
+  expect(r.withMask.every(c => c.gust)).toBe(true);
+  // off hours are grey, window hours are not
+  expect(r.withMask.filter(c => !c.on).every(c => c.bar === r.grey)).toBe(true);
+  expect(r.withMask.filter(c => c.on).some(c => c.bar === r.grey)).toBe(false);
+  // no mask → nothing is marked
+  expect(r.withoutMask.some(c => c.on)).toBe(false);
 });
 
-test('the day-card sparkline gets a green window for a rideable day', async ({ gotoApp, page }) => {
+test('the day-card bars mark the good window on a rideable day', async ({ gotoApp, page }) => {
   await gotoApp('signedOut');
-  const hasGreen = await page.evaluate(() => {
+  const lit = await page.evaluate(() => {
     windDirs = new Set([315]);
     const D = '2026-06-27';
     const m = new Map<number, any>();
@@ -75,14 +84,14 @@ test('the day-card sparkline gets a green window for a rideable day', async ({ g
     } };
     renderGrid();
     const card = document.querySelector('#tdsCols .tds-day-card')!;
-    return card.querySelector('.tds-dc-spark')!.innerHTML.includes('#4ade80');
+    return card.querySelectorAll('.tds-dc-spark .tds-bars i.on').length;
   });
-  expect(hasGreen).toBe(true);
+  expect(lit).toBe(4);   // 11:00 to 14:00 — 16 kn at 14:00 still rides
 });
 
-test('a non-rideable day-card sparkline has no green window', async ({ gotoApp, page }) => {
+test('a non-rideable day-card marks no window', async ({ gotoApp, page }) => {
   await gotoApp('signedOut');
-  const hasGreen = await page.evaluate(() => {
+  const lit = await page.evaluate(() => {
     windDirs = new Set([315]);
     const D = '2026-06-27';
     const m = new Map<number, any>();
@@ -97,7 +106,7 @@ test('a non-rideable day-card sparkline has no green window', async ({ gotoApp, 
     } };
     renderGrid();
     const card = document.querySelector('#tdsCols .tds-day-card')!;
-    return card.querySelector('.tds-dc-spark')!.innerHTML.includes('#4ade80');
+    return card.querySelectorAll('.tds-dc-spark .tds-bars i.on').length;
   });
-  expect(hasGreen).toBe(false);
+  expect(lit).toBe(0);
 });
