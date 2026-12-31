@@ -777,28 +777,44 @@
     /* Strong wind measured now (over 24 kn): streaks blow across the card, so
        the spot that is going off catches the eye before any number is read. */
     .fav-wind { position:absolute; inset:0; z-index:-1; overflow:hidden; border-radius:inherit; pointer-events:none; }
-    .fav-wind s { position:absolute; left:0; width:34%; height:1.5px; border-radius:2px; opacity:0;
-      background:linear-gradient(90deg,transparent,var(--fw-col),transparent);
-      animation:fav-wind calc(var(--fw-d,1.9s) * var(--fw-speed,1)) linear infinite; animation-delay:var(--fw-delay,0s); }
-    .fav-wind s:nth-child(1) { top:16%; }
-    .fav-wind s:nth-child(2) { top:38%; width:22%; --fw-d:1.4s; --fw-delay:.5s; }
-    .fav-wind s:nth-child(3) { top:61%; width:40%; --fw-d:2.3s; --fw-delay:.9s; }
-    .fav-wind s:nth-child(4) { top:84%; width:26%; --fw-d:1.6s; --fw-delay:.2s; }
-    .fav-wind s:nth-child(5) { top:27%; width:30%; --fw-d:1.2s; --fw-delay:.7s; }
-    .fav-wind s:nth-child(6) { top:50%; width:24%; --fw-d:1.7s; --fw-delay:.1s; }
-    .fav-wind s:nth-child(7) { top:72%; width:36%; --fw-d:1.3s; --fw-delay:1.1s; }
-    .fav-wind s:nth-child(8) { top:93%; width:28%; --fw-d:1.5s; --fw-delay:.4s; }
-    @keyframes fav-wind { 0% { transform:translateX(-110%); opacity:0; } 15%,85% { opacity:1; } 100% { transform:translateX(420%); opacity:0; } }
+    /* Each gust is the wind symbol itself - strokes that curl at the end -
+       so it reads as wind, not as a line across the card. It drifts across
+       with a slight rise and fall. */
+    .fav-wind s { position:absolute; left:0; top:var(--fw-top,10%); width:calc(46px * var(--fw-size,1)); opacity:0; color:var(--fw-col);
+      text-decoration:none; animation:fav-wind calc(var(--fw-d,3.2s) * var(--fw-speed,1)) linear infinite; animation-delay:var(--fw-delay,0s); }
+    .fav-wind svg { display:block; width:100%; height:auto; overflow:visible; }
+    .fav-wind path { fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; }
+    .fav-wind s:nth-child(1) { --fw-top:8%; }
+    .fav-wind s:nth-child(2) { --fw-top:58%; --fw-size:.8; --fw-d:2.6s; --fw-delay:1.2s; }
+    .fav-wind s:nth-child(3) { --fw-top:32%; --fw-size:1.15; --fw-d:3.6s; --fw-delay:.6s; }
+    .fav-wind s:nth-child(4) { --fw-top:74%; --fw-size:.7; --fw-d:2.3s; --fw-delay:1.9s; }
+    .fav-wind s:nth-child(5) { --fw-top:20%; --fw-size:.9; --fw-d:2.9s; --fw-delay:2.4s; }
+    @keyframes fav-wind {
+      0%   { transform:translate(-60px,0); opacity:0; }
+      12%  { opacity:1; }
+      50%  { transform:translate(calc(var(--fw-w,300px) * .5),-4px); }
+      88%  { opacity:1; }
+      100% { transform:translate(calc(var(--fw-w,300px) + 20px),2px); opacity:0; } }
+    /* A small wind turbine above the webcam button: it turns at the speed of
+       the live reading, so the card shows the wind even below the gust levels. */
+    .fav-turb { position:absolute; right:30px; bottom:46px; width:22px; height:31px; pointer-events:none; color:#94a3b8; }
+    .fav-turb::before { content:''; position:absolute; left:10px; top:11px; width:2px; height:20px; border-radius:1px; background:currentColor; opacity:.7; }
+    .fav-turb svg { position:absolute; left:0; top:0; width:22px; height:22px; animation:fav-turb var(--ft-d,2s) linear infinite; }
+    .fav-turb path, .fav-turb circle { fill:currentColor; }
+    @keyframes fav-turb { to { transform:rotate(360deg); } }
+    .fav-card.is-windy-1 .fav-turb { color:#fbbf24; }
+    .fav-card.is-windy-2 .fav-turb { color:#fb923c; }
+    .fav-card.is-windy-3 .fav-turb { color:#f87171; }
     /* Three strengths, read off the live mast: a breeze (over 20 kn), properly
        windy (over 24), and a lot of wind (over 29) - more streaks, faster,
        brighter, and at the top level the card border pulses too. */
     .fav-card.is-windy { isolation:isolate; }
-    .fav-card.is-windy-1 { --fw-col:rgba(251,191,36,.38); --fw-speed:1.7; }
+    .fav-card.is-windy-1 { --fw-col:rgba(251,191,36,.5); --fw-speed:1.5; }
     .fav-card.is-windy-2 { --fw-col:rgba(251,146,60,.75); --fw-speed:1; border-color:rgba(251,146,60,.6); }
-    .fav-card.is-windy-3 { --fw-col:rgba(248,113,113,.95); --fw-speed:.5; border-color:#f87171; animation:fav-gale 1.1s ease-in-out infinite; }
-    .fav-card.is-windy-3 .fav-wind s { height:2px; }
+    .fav-card.is-windy-3 { --fw-col:rgba(248,113,113,.95); --fw-speed:.45; border-color:#f87171; animation:fav-gale 1.1s ease-in-out infinite; }
+    .fav-card.is-windy-3 .fav-wind path { stroke-width:2.8; }
     @keyframes fav-gale { 0%,100% { box-shadow:0 0 0 0 rgba(248,113,113,0); } 50% { box-shadow:0 0 14px 2px rgba(248,113,113,.55); } }
-    @media (prefers-reduced-motion:reduce) { .fav-wind s, .fav-card.is-windy-3 { animation:none; } }
+    @media (prefers-reduced-motion:reduce) { .fav-wind s, .fav-card.is-windy-3, .fav-turb svg { animation:none; } }
     .fav-card-live.is-firing { color:#fb923c; font-weight:700; }
     .fav-card-x { position:absolute; top:7px; right:8px; font-size:.7rem; opacity:.55; line-height:1;
       padding:2px 4px; border-radius:5px; cursor:pointer; }
@@ -2491,7 +2507,12 @@ const FIRING_MIN_KN=15;
 // Measured speeds above which a favourite's card animates: [breeze, windy, a lot].
 // Strictly above, so 21 / 25 / 30 kn are the first speeds of each level.
 const FAV_WINDY_KN=[20,24,29];
-const FAV_WINDY_STREAKS=[0,2,4,8];
+const FAV_WINDY_STREAKS=[0,2,3,5];
+// The turbine turns once every 24/kn seconds (24 kn = one turn a second),
+// never faster than FAV_TURB_MIN_S; below FAV_TURB_MIN_KN it is not shown.
+const FAV_TURB_MIN_KN=3, FAV_TURB_MIN_S=.35;
+const FAV_TURB_SVG='<svg viewBox="-11 -11 22 22"><g><path d="M0 0L1.7-10.5L-1.7-10.5Z"/><path d="M0 0L1.7-10.5L-1.7-10.5Z" transform="rotate(120)"/><path d="M0 0L1.7-10.5L-1.7-10.5Z" transform="rotate(240)"/><circle r="2"/></g></svg>';
+const FAV_GUST_SVG='<svg viewBox="0 0 64 26"><path d="M2 9H40a6 6 0 1 0-6-6"/><path d="M2 16H52a5 5 0 1 1-5 5"/><path d="M12 23H30"/></svg>';
 // How far the wind may sit from one of a spot's listed good directions and
 // still count. The dirs are stored on the 8-point compass, so ±22.5° covered
 // exactly one sector with no margin at all: a spot listed W rejected wind at
@@ -4837,11 +4858,18 @@ function renderHintChips(){
         const deg=live.dirDeg==null?'':` ${Math.round(live.dirDeg)}\u00b0`;
         l4txt.textContent=`${live.speedKn} kn${deg}`;
         l4.title=`Measured now at ${live.stationName} \u00b7 ${live.distanceKm.toFixed(1)} km away`;
+        if(live.speedKn>=FAV_TURB_MIN_KN){
+          const tb=document.createElement('span'); tb.className='fav-turb'; tb.setAttribute('aria-hidden','true');
+          tb.innerHTML=FAV_TURB_SVG;
+          tb.style.setProperty('--ft-d',Math.max(FAV_TURB_MIN_S,24/live.speedKn).toFixed(2)+'s');
+          card.appendChild(tb);
+        }
         const windy=FAV_WINDY_KN.filter(k=>live.speedKn>k).length;
         if(windy){
           card.classList.add('is-windy','is-windy-'+windy);
           const fx=document.createElement('span'); fx.className='fav-wind'; fx.setAttribute('aria-hidden','true');
-          fx.innerHTML='<s></s>'.repeat(FAV_WINDY_STREAKS[windy]);
+          fx.innerHTML=('<s>'+FAV_GUST_SVG+'</s>').repeat(FAV_WINDY_STREAKS[windy]);
+          fx.style.setProperty('--fw-w',(card.offsetWidth||300)+'px');
           card.insertBefore(fx,card.firstChild);
         }
         if(_rwsIsFiringNow(live.speedKn,live.dirDeg,_liveDirs)){

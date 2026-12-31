@@ -215,12 +215,15 @@ test('the card shows three wind strengths: over 20, over 24 and over 29 kn', asy
   const card = page.locator('.fav-card').first();
 
   // [measured knots, level, streaks]
-  for (const [kn, level, streaks] of [[20, 0, 0], [21, 1, 2], [24, 1, 2], [25, 2, 4], [29, 2, 4], [30, 3, 8]]) {
+  for (const [kn, level, streaks] of [[20, 0, 0], [21, 1, 2], [24, 1, 2], [25, 2, 3], [29, 2, 3], [30, 3, 5]]) {
     await render(page, { live: live(kn) });
     await expect(card.locator('.fav-wind s'), `${kn} kn`).toHaveCount(streaks);
     if (level) await expect(card, `${kn} kn`).toHaveClass(new RegExp(`is-windy-${level}(\\s|$)`));
     else await expect(card, `${kn} kn`).not.toHaveClass(/is-windy/);
   }
+
+  // A gust is the curled wind symbol, not a straight line.
+  await expect(card.locator('.fav-wind s svg path')).toHaveCount(5 * 3);
 
   // Stronger wind runs faster, and only the top level pulses the card itself.
   const dur = async () => parseFloat(await card.locator('.fav-wind s').first().evaluate(e => getComputedStyle(e).animationDuration));
@@ -230,4 +233,24 @@ test('the card shows three wind strengths: over 20, over 24 and over 29 kn', asy
   await render(page, { live: live(32) }); const d3 = await dur();
   expect(d1).toBeGreaterThan(d2); expect(d2).toBeGreaterThan(d3);
   expect(await card.evaluate(e => getComputedStyle(e).animationName)).toBe('fav-gale');
+});
+
+test('a wind turbine turns on the card, faster as the live reading rises', async ({ gotoApp, page }) => {
+  await gotoApp('signedIn');
+  const live = (kn: number) => ({ speedKn: kn, dirDeg: 235, gustKn: kn + 4, stationName: 'Cadzand wind', distanceKm: 5.4, ageMin: 3, viewerUrl: 'x' });
+  const card = page.locator('.fav-card').first();
+  const dur = async () => parseFloat(await card.locator('.fav-turb svg').evaluate(e => getComputedStyle(e).animationDuration));
+
+  await render(page, { live: live(12) });
+  await expect(card.locator('.fav-turb')).toHaveCount(1);
+  expect(await card.locator('.fav-turb svg').evaluate(e => getComputedStyle(e).animationName)).toBe('fav-turb');
+  const slow = await dur();
+  expect(slow).toBeCloseTo(2, 1);
+  await render(page, { live: live(30) });
+  expect(await dur()).toBeLessThan(slow);
+
+  await render(page, { live: live(2) });
+  await expect(card.locator('.fav-turb')).toHaveCount(0);
+  await render(page, { live: null });
+  await expect(card.locator('.fav-turb')).toHaveCount(0);
 });
