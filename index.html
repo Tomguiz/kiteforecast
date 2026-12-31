@@ -770,6 +770,19 @@
     .fav-card-name .fav-card-txt { font-weight:700; }
     .fav-card-loc { font-size:.72rem; color:var(--tdim); }
     .fav-card-live { font-size:.72rem; color:var(--tdim); }
+    /* Strong wind measured now (over 24 kn): streaks blow across the card, so
+       the spot that is going off catches the eye before any number is read. */
+    .fav-wind { position:absolute; inset:0; z-index:-1; overflow:hidden; border-radius:inherit; pointer-events:none; }
+    .fav-wind s { position:absolute; left:0; width:34%; height:1.5px; border-radius:2px; opacity:0;
+      background:linear-gradient(90deg,transparent,rgba(251,146,60,.75),transparent);
+      animation:fav-wind 1.9s linear infinite; }
+    .fav-wind s:nth-child(1) { top:16%; }
+    .fav-wind s:nth-child(2) { top:38%; width:22%; animation-duration:1.4s; animation-delay:.5s; }
+    .fav-wind s:nth-child(3) { top:61%; width:40%; animation-duration:2.3s; animation-delay:.9s; }
+    .fav-wind s:nth-child(4) { top:84%; width:26%; animation-duration:1.6s; animation-delay:.2s; }
+    @keyframes fav-wind { 0% { transform:translateX(-110%); opacity:0; } 15%,85% { opacity:1; } 100% { transform:translateX(420%); opacity:0; } }
+    .fav-card.is-windy { border-color:rgba(251,146,60,.6); isolation:isolate; }
+    @media (prefers-reduced-motion:reduce) { .fav-wind s { animation:none; } }
     .fav-card-live.is-firing { color:#fb923c; font-weight:700; }
     .fav-card-x { position:absolute; top:7px; right:8px; font-size:.7rem; opacity:.55; line-height:1;
       padding:2px 4px; border-radius:5px; cursor:pointer; }
@@ -2459,6 +2472,8 @@ let SMS_RELEASED = false;
 let NEARBY_RELEASED = true;
 
 const FIRING_MIN_KN=15;
+// Above this measured speed a favourite's card animates with wind streaks.
+const FAV_WINDY_KN=24;
 // How far the wind may sit from one of a spot's listed good directions and
 // still count. The dirs are stored on the 8-point compass, so ±22.5° covered
 // exactly one sector with no margin at all: a spot listed W rejected wind at
@@ -4803,6 +4818,12 @@ function renderHintChips(){
         const deg=live.dirDeg==null?'':` ${Math.round(live.dirDeg)}\u00b0`;
         l4txt.textContent=`${live.speedKn} kn${deg}`;
         l4.title=`Measured now at ${live.stationName} \u00b7 ${live.distanceKm.toFixed(1)} km away`;
+        if(live.speedKn>FAV_WINDY_KN){
+          card.classList.add('is-windy');
+          const fx=document.createElement('span'); fx.className='fav-wind'; fx.setAttribute('aria-hidden','true');
+          fx.innerHTML='<s></s><s></s><s></s><s></s>';
+          card.insertBefore(fx,card.firstChild);
+        }
         if(_rwsIsFiringNow(live.speedKn,live.dirDeg,_liveDirs)){
           l4.classList.add('is-firing'); l4ico.textContent='\uD83D\uDD25';
         }

@@ -208,3 +208,19 @@ test('adding a favourite picks up its webcam without a reload', async ({ gotoApp
   expect(await page.evaluate(() => (window as any)._before)).toEqual({ 'Riverwoods Beachclub': 'https://cam.example/rw' });
   expect(await page.evaluate(() => (window as any)._after)).toHaveProperty('Sycod', 'https://www.sycod.be/nl/meteo');
 });
+
+test('wind streaks cross the card only when the live reading is over 24 kn', async ({ gotoApp, page }) => {
+  await gotoApp('signedIn');
+  const live = (kn: number) => ({ speedKn: kn, dirDeg: 235, gustKn: kn + 4, stationName: 'Cadzand wind', distanceKm: 5.4, ageMin: 3, viewerUrl: 'x' });
+
+  await render(page, { live: live(25) });
+  const card = page.locator('.fav-card').first();
+  await expect(card).toHaveClass(/is-windy/);
+  await expect(card.locator('.fav-wind s')).toHaveCount(4);
+  const anim = await card.locator('.fav-wind s').first().evaluate(e => getComputedStyle(e).animationName);
+  expect(anim).toBe('fav-wind');
+
+  await render(page, { live: live(24) });
+  await expect(page.locator('.fav-card').first()).not.toHaveClass(/is-windy/);
+  await expect(page.locator('.fav-card .fav-wind')).toHaveCount(0);
+});
