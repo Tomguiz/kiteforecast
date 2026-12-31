@@ -39,9 +39,9 @@ test('profile bubble opens Profile only (no tab strip, no back arrow)', async ({
   await expect(page.locator('.pp-tab')).toHaveCount(0); // old tab strip gone
 });
 
-// An unseen alert mirrors its count onto the profile bubble badge (#profileDot) and,
-// once the burger is opened, onto the Notifications ITEM badge inside the list.
-test('an unseen alert badges the profile icon', async ({ gotoApp, page }) => {
+// An alert the rider created is not news: no number on the profile picture,
+// and none on the Notifications item inside the menu.
+test('an alert the rider created badges nothing', async ({ gotoApp, page }) => {
   await gotoApp('signedIn');
   await page.evaluate(() => {
     localStorage.setItem('kf_notifsSeenAt', '1'); // last seen = epoch ms 1
@@ -53,11 +53,9 @@ test('an unseen alert badges the profile icon', async ({ gotoApp, page }) => {
     // @ts-expect-error app global
     if (typeof updateTabBadges === 'function') updateTabBadges();
   });
-  await expect(page.locator('#profileDot')).toHaveText('1');
-  await expect(page.locator('#profileDot')).toHaveClass(/visible/);
-  // and the Notifications item badge inside the burger
+  await expect(page.locator('#profileDot')).not.toHaveClass(/visible/);
   await page.locator('#burgerBtn').click();
-  await expect(page.locator('#burger_notifs_badge')).toHaveText('1');
+  await expect(page.locator('#burger_notifs_badge')).not.toHaveClass(/visible/);
 });
 
 // sectionVisible() gates Admin behind loadProfile().isAdmin, and My Spot /
@@ -81,9 +79,9 @@ test('opening Stats while signed out shows a sign-in prompt', async ({ gotoApp, 
   await expect(page.locator('#profileOverlay')).toContainText(/sign in to see your session stats/i);
 });
 
-// A notification badges ONLY the bubble it belongs to. Notifs → profile dot;
-// friends/contrib/admin → burger dot.
-test('an unread alert badges the profile dot but not the burger dot', async ({ gotoApp, page }) => {
+// Only friends/contrib/admin carry a number, on the burger dot. An alert the
+// rider created lights neither bubble.
+test('an alert the rider created lights neither the profile dot nor the burger dot', async ({ gotoApp, page }) => {
   // No PENDING friend request in this fixture. The default seed carries one,
   // and since the badges are now computed at page load it would legitimately
   // light the burger dot — masking whether the alert leaked into it, which is
@@ -101,8 +99,7 @@ test('an unread alert badges the profile dot but not the burger dot', async ({ g
     // @ts-expect-error app global
     if (typeof updateTabBadges === 'function') updateTabBadges();
   });
-  await expect(page.locator('#profileDot')).toHaveText('1');
-  await expect(page.locator('#profileDot')).toHaveClass(/visible/);
+  await expect(page.locator('#profileDot')).not.toHaveClass(/visible/);
   await expect(page.locator('#burgerDot')).not.toHaveClass(/visible/);
 });
 
