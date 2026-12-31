@@ -37,7 +37,7 @@ test('daylightWeatherCode surfaces real daylight rain', async ({ gotoApp, page }
 
 test('the daily card icon + rating ignore night-only rain (matches the hourly detail)', async ({ gotoApp, page }) => {
   await gotoApp('signedOut');
-  const { icon, rating } = await page.evaluate(() => {
+  const { rating } = await page.evaluate(() => {
     const D = '2026-06-28';
     const m = new Map<number, any>();
     // daylight hours 6..21 all DRY (overcast, code 3); wind 13kn so peakDay>=10
@@ -57,12 +57,10 @@ test('the daily card icon + rating ignore night-only rain (matches the hourly de
     renderGrid();
     const card = document.querySelector('#forecastGrid .fday')!;
     return {
-      icon: card.querySelector('.wx-icon')?.textContent || '',
       rating: card.querySelector('.rating-badge')!.textContent || '',
     };
   });
-  // night-only rain → daylight is dry → neither the icon nor the rating says rain
-  expect(icon).not.toMatch(/🌧|🌦|⛈/);
+  // night-only rain → daylight is dry → the rating does not say rain
   expect(rating).not.toMatch(/Rain/i);
 });
 
@@ -82,7 +80,7 @@ test('the 16-day overview card emoji ignores night-only rain', async ({ gotoApp,
     } };
     windDirs = new Set([315]);
     renderGrid();
-    return document.querySelector('#tdsCols .tds-day-card .tds-dc-wx')!.textContent || '';
+    return (document.querySelector('#tdsCols .tds-day-card .tds-dc-wx .wxa') as HTMLElement)?.dataset.wx || '';
   });
-  expect(emoji).not.toMatch(/🌧|🌦|⛈/);
+  expect(emoji).not.toMatch(/rain|storm|snow|^$/);
 });

@@ -298,7 +298,53 @@
     }
     .tds-dc-head { display:flex; align-items:center; justify-content:space-between; gap:1px; }
     .tds-dc-day { font-size:.52rem; font-weight:600; color:var(--text); white-space:nowrap; letter-spacing:-.03em; }
-    .tds-dc-wx  { font-size:.64rem; line-height:1; }
+    .tds-dc-wx  { font-size:7px; line-height:0; }
+    /* Weather signs drawn in CSS so they can move: rain falls, the sun turns,
+       cloud drifts. Every length is in em, so font-size is the size. */
+    .wxa { display:inline-block; position:relative; width:1.7em; height:1.5em; vertical-align:middle; flex-shrink:0; }
+    .wxa > * { position:absolute; display:block; }
+    .wxa .cl { left:.25em; top:.4em; width:1.3em; height:.6em; border-radius:.6em; background:#cbd5e1; }
+    .wxa .cl::before, .wxa .cl::after { content:''; position:absolute; background:inherit; border-radius:50%; }
+    .wxa .cl::before { left:.25em; top:-.35em; width:.65em; height:.65em; }
+    .wxa .cl::after { left:.7em; top:-.2em; width:.45em; height:.45em; }
+    .wxa .cl.dk { background:#94a3b8; top:.3em; }
+    .wxa .cl.hi { top:.3em; }
+    .wxa .cl.lo { top:.55em; }
+    .wxa .cl.dr { animation:wxa-drift 5s ease-in-out infinite; }
+    .wxa .sn { left:.45em; top:.3em; width:.8em; height:.8em; border-radius:50%; background:#fbbf24; }
+    .wxa .sn::before { content:''; position:absolute; inset:-.3em; border-radius:50%;
+      background:repeating-conic-gradient(rgba(251,191,36,.9) 0 8deg,transparent 8deg 45deg);
+      -webkit-mask:radial-gradient(circle,transparent .45em,#000 .5em); mask:radial-gradient(circle,transparent .45em,#000 .5em);
+      animation:wxa-spin 14s linear infinite; }
+    .wxa .sn.sm { left:.1em; top:.05em; width:.65em; height:.65em; }
+    .wxa .sn.sm::before { -webkit-mask:radial-gradient(circle,transparent .375em,#000 .425em); mask:radial-gradient(circle,transparent .375em,#000 .425em); }
+    .wxa .dp { top:1.05em; width:.1em; height:.3em; background:#38bdf8; border-radius:.05em; animation:wxa-fall .9s linear infinite; }
+    .wxa .fk { top:1.05em; width:.15em; height:.15em; background:#e2e8f0; border-radius:50%; animation:wxa-fall 1.8s linear infinite; }
+    .wxa .p1 { left:.5em; } .wxa .p2 { left:.85em; animation-delay:-.3s; } .wxa .p3 { left:1.2em; animation-delay:-.6s; }
+    .wxa .bolt { left:.75em; top:.9em; width:0; height:0; border-left:.2em solid transparent; border-right:.1em solid transparent; border-top:.5em solid #fde047; animation:wxa-blink 2.6s steps(1) infinite; }
+    .wxa .fg { left:.2em; height:.125em; border-radius:.1em; background:#94a3b8; animation:wxa-drift 4s ease-in-out infinite; }
+    .wxa .f1 { top:.4em; width:1.2em; } .wxa .f2 { top:.7em; left:.5em; width:.9em; animation-delay:-1s; } .wxa .f3 { top:1em; width:1.1em; animation-delay:-2s; }
+    @keyframes wxa-drift { 0%,100%{transform:translateX(-.15em)} 50%{transform:translateX(.15em)} }
+    @keyframes wxa-spin { to{transform:rotate(360deg)} }
+    @keyframes wxa-fall { 0%{transform:translateY(0);opacity:0} 20%{opacity:1} 100%{transform:translateY(.45em);opacity:0} }
+    @keyframes wxa-blink { 0%,62%,70%,100%{opacity:.25} 64%,68%{opacity:1} }
+    /* What falls from the sky takes the whole card: rain, snow, storm. Sun and
+       cloud stay in the sign, so the wind numbers of a rideable day stay clean. */
+    .tds-fx { position:absolute; inset:0; border-radius:inherit; overflow:hidden; pointer-events:none; }
+    .tds-day-card > :not(.tds-fx) { position:relative; z-index:1; }
+    .tds-fx.rain, .tds-fx.storm { background:linear-gradient(180deg,rgba(56,189,248,.12),transparent 75%); }
+    .tds-fx s { position:absolute; text-decoration:none; }
+    .tds-fx.rain s, .tds-fx.storm s { top:-12px; width:1.5px; height:10px; background:linear-gradient(180deg,transparent,rgba(125,211,252,.8)); animation:tds-rain 1s linear infinite; }
+    .tds-fx.snow s { top:-5px; width:2.5px; height:2.5px; border-radius:50%; background:rgba(226,232,240,.85); animation:tds-snow 4s linear infinite; }
+    .tds-fx.storm::after { content:''; position:absolute; inset:0; animation:tds-flash 3.4s steps(1) infinite; }
+    @keyframes tds-rain { to{transform:translateY(130px)} }
+    @keyframes tds-snow { 0%{transform:translate(0,0)} 50%{transform:translate(4px,60px)} 100%{transform:translate(-2px,120px)} }
+    @keyframes tds-flash { 0%,58%,62%,66%,100%{background:rgba(253,224,71,0)} 60%{background:rgba(253,224,71,.26)} 64%{background:rgba(253,224,71,.14)} }
+    /* The sky of each daylight hour, on the same grid as the wind bars below
+       it: the sign says what the session gets, the ribbon says when. */
+    .tds-sky { display:flex; gap:1px; height:3px; margin-bottom:3px; }
+    .tds-sky i { flex:1; min-width:1px; display:block; }
+    @media (prefers-reduced-motion:reduce) { .wxa *, .wxa *::before, .tds-fx s, .tds-fx::after { animation:none !important; } }
     .tds-dc-range { font-size:.64rem; font-weight:700; color:var(--text); letter-spacing:-.02em; white-space:nowrap; }
     .tds-dc-gust { color:var(--tdim); font-weight:600; font-size:.57rem; }
     .tds-dc-spark { margin-top:auto; line-height:0; }
@@ -320,6 +366,7 @@
       .tds-dc-range { font-size:.72rem; }
       .tds-dc-gust { font-size:.62rem; }
       .tds-bars { height:32px; }
+      .tds-dc-wx { font-size:11px; }
     }
 
     /* One row per day, identical on desktop and mobile. */
@@ -348,7 +395,6 @@
     .fd-date { font-size:.82rem; font-weight:700; color:var(--text); white-space:nowrap; }
     .fd-num { display:block; font-size:.68rem; font-weight:500; color:var(--tdim); }
     .fd-wx { display:flex; align-items:center; gap:5px; }
-    .fd-wx .wx-icon { font-size:1.05rem; }
     .fd-temp { font-size:.72rem; color:var(--tdim); font-variant-numeric:tabular-nums; }
     /* Each hour is a column: the bar carries its knots, the tick above it is
        the gust. The row used to show a shape with no number on it, so the rider
@@ -417,6 +463,7 @@
     table.fg tr.fg-hr td.fg-now { box-shadow:inset 0 0 0 1.5px var(--accent); border-radius:3px; color:var(--accent); }
     /* Rain, drizzle and cloud are barely separable below ~16px on a dark ground. */
     table.fg tr.fg-wx td { font-size:1.05rem; height:30px; line-height:1; }
+    table.fg tr.fg-wx .wxa { font-size:.82em; }
     table.fg tr.fg-temp td { font-size:.7rem; color:var(--tdim); }
     /* Wind as a bar whose height is the speed, gusts as a coloured cell under
        it. The gust row used to be small grey text, which is how a 35 kn gust
@@ -465,7 +512,6 @@
     .day-label { font-size:.65rem; font-weight:600; text-transform:uppercase; letter-spacing:.07em; color:var(--gray); text-align:center; line-height:1.3; }
     .day-label .dn { color:var(--text); font-size:.8rem; display:block; font-weight:700; margin-top:1px; }
     .card-top  { display:flex; align-items:center; gap:5px; width:100%; justify-content:center; }
-    .wx-icon   { font-size:clamp(1.3rem,2vw,1.65rem); line-height:1; }
     .t-range   { font-size:.75rem; color:var(--tdim); line-height:1.3; }
     .t-range strong { color:var(--text); display:block; font-size:.86rem; }
 
@@ -2237,6 +2283,48 @@ const wmoInfo = c => WMO[c] ?? ['🌡','—'];
 const isRainy = c => c!=null && c>=51;
 // WMO snow codes (distinct from rain)
 const isSnowy = c => c!=null && ([71,73,75,77,85,86].includes(c));
+// One of seven skies, from a WMO code. Everything that draws weather — the
+// sign, the hour ribbon, the falling rain on a card — goes through this.
+function wxKind(c){
+  if(c==null) return 'none';
+  if(c>=95) return 'storm';
+  if(isSnowy(c)) return 'snow';
+  if(c>=51) return 'rain';
+  if(c===45||c===48) return 'fog';
+  if(c===3) return 'cloud';
+  return c===0?'sun':'mix';
+}
+const WX_PARTS={
+  sun:'<i class="sn"></i>',
+  mix:'<i class="sn sm"></i><i class="cl lo dr"></i>',
+  cloud:'<i class="cl dr"></i>',
+  fog:'<i class="fg f1"></i><i class="fg f2"></i><i class="fg f3"></i>',
+  rain:'<i class="cl dk"></i><i class="dp p1"></i><i class="dp p2"></i><i class="dp p3"></i>',
+  snow:'<i class="cl hi"></i><i class="fk p1"></i><i class="fk p2"></i><i class="fk p3"></i>',
+  storm:'<i class="cl dk"></i><i class="bolt"></i>',
+};
+// The animated weather sign. `data-wx` carries the kind and the label names it
+// for a screen reader, since the drawing itself is only shapes.
+function wxSignHTML(c){
+  const k=wxKind(c);
+  if(k==='none') return '';
+  return `<span class="wxa" data-wx="${k}" role="img" aria-label="${wmoInfo(c)[1]}">${WX_PARTS[k]}</span>`;
+}
+const WX_SKY={sun:'#fbbf24',mix:'#fcd34d',cloud:'#94a3b8',fog:'#64748b',rain:'#38bdf8',snow:'#e2e8f0',storm:'#818cf8',none:'transparent'};
+// One segment per hour, aligned with tdsBarsHTML (same hours, same gap).
+function tdsSkyHTML(hrs){
+  const list=(hrs||[]).filter(h=>h&&h.kn!=null&&!isNaN(h.kn));
+  return '<div class="tds-sky">'+list.map(h=>`<i data-wx="${wxKind(h.code)}" style="background:${WX_SKY[wxKind(h.code)]}"></i>`).join('')+'</div>';
+}
+// Rain, snow and storm fall across the whole card; any other sky draws nothing.
+function tdsFxHTML(c){
+  const k=wxKind(c);
+  if(k!=='rain'&&k!=='snow'&&k!=='storm') return '';
+  const n=k==='snow'?7:8;
+  let drops='';
+  for(let i=0;i<n;i++) drops+=`<s style="left:${Math.round(6+i*(88/(n-1)))}%;animation-delay:-${((i*37)%11)/(k==='snow'?3:10)}s;animation-duration:${k==='snow'?3.2+(i%4)*.5:.8+(i%4)*.12}s"></s>`;
+  return `<div class="tds-fx ${k}">${drops}</div>`;
+}
 // Most significant weather code among a day's DAYLIGHT hours. The daily card
 // must use this (not Open-Meteo's 24h daily weather_code) for its icon + rating,
 // otherwise a night-only shower flags the card as "rain" while every daylight
@@ -5866,7 +5954,7 @@ function openForecastDay(dateStr,idx){
     const isNow=isToday&&h.hour===nowH;
     return `<td class="${isNow?'fg-now':''}">${String(h.hour).padStart(2,'0')}</td>`;
   }).join(''));
-  t+=rowOf('fg-wx','',day.map(h=>cell(h,wmoInfo(h.code)[0])).join(''));
+  t+=rowOf('fg-wx','',day.map(h=>cell(h,wxSignHTML(h.code))).join(''));
   // Colour marks the hours you can actually ride. Speed alone was misleading:
   // 20 kn from the wrong quarter came out bright green, indistinguishable from
   // a genuine session, while the whole row competed for attention.
@@ -6203,8 +6291,6 @@ function renderGrid(){
     // only show qualifying bars when part of a 2+ consecutive (by clock hour) run
     const qualHourSet=new Set(day.filter(h=>h.qualifying).map(h=>h.hour));
     const inValidRun=day.map(h=>h.qualifying&&(qualHourSet.has(h.hour-1)||qualHourSet.has(h.hour+1)));
-    // the icon speaks for the session's hours when there is one — see sessionWeatherCode
-    const[icon]=wmoInfo(sessionWeatherCode(day,inValidRun,daily.weather_code[i]));
     const barHTML=day.map((h,idx)=>{
       const cls={perfect:'hb-perfect',verygood:'hb-verygood',good:'hb-good',lightdir:'hb-lightdir',light:'hb-light'}[h.type]||'hb-light';
       const showBar=inValidRun[idx];
@@ -6280,7 +6366,7 @@ function renderGrid(){
     row.innerHTML=`
       <div class="fday-head" role="button" tabindex="0" aria-expanded="false" title="Show the hour-by-hour table" aria-label="${short} ${num}: show the hour-by-hour table">
         <div class="fd-date">${short}<span class="fd-num">${num}</span></div>
-        <div class="fd-wx"><span class="wx-icon">${icon}</span><span class="fd-temp">${tMax}\u00b0</span></div>
+        <div class="fd-wx"><span class="fd-temp">${tMax}\u00b0</span></div>
         <div class="fd-ribbon">${ribbon||'<i><b class="off" style="height:12%;background:var(--border)"></b></i>'}</div>
         <div class="fd-win">${winTxt}</div>
         <div class="fd-kite${_k?'':' none'}">${kiteTxt}</div>
@@ -6333,9 +6419,9 @@ function renderGrid(){
       // a strong-but-wrong-dir or rainy day stays grey
       const winMask=hasSession?dayGoodWindowMask(validHrs.map(h=>({hr:h.hour,kn:h.kn,dir:h.dir,code:h.code,gustKn:h.gustKn}))):null;
       // the sky over the session when there is one, over the daylight hours
-      // otherwise — the same icon as the day row below (sessionWeatherCode)
-      const [emoji]=wmoInfo(sessionWeatherCode(validHrs,winMask,daily.weather_code[i]));
-      const spark=tdsBarsHTML(validHrs,winMask);
+      // otherwise (sessionWeatherCode); the ribbon above the bars gives every hour
+      const wxCode=sessionWeatherCode(validHrs,winMask,daily.weather_code[i]);
+      const spark=tdsSkyHTML(validHrs)+tdsBarsHTML(validHrs,winMask);
 
       const isNow=dateStr===localStr;
       const {short}=fmtDate(dateStr);
@@ -6346,7 +6432,7 @@ function renderGrid(){
       const titleTxt=hasData?`${dispKn}kn · ↑${gustKn}kn gust · ${gh}h qualifying`:'no data';
 
       return `<div class="tds-day-card${hasSession?' has-session':''}${i>=10?' tds-lowconf':''}" onclick="revealForecastDay('${dateStr}',${i})" title="${titleTxt}">
-        <div class="tds-dc-head"><span class="tds-dc-day">${lbl} ${dayNum}</span><span class="tds-dc-wx">${emoji}</span></div>
+        ${tdsFxHTML(wxCode)}<div class="tds-dc-head"><span class="tds-dc-day">${lbl} ${dayNum}</span><span class="tds-dc-wx">${wxSignHTML(wxCode)}</span></div>
         <div class="tds-dc-range">${rangeTxt}</div>
         <div class="tds-dc-spark">${spark}</div>
       </div>`;
@@ -6469,7 +6555,7 @@ function openModal(dateStr,dayIdx){
     if(!srDone){ html+=`<div class="m-sun-row">🌅 Sunrise ${srTime}</div>`; srDone=true; }
     if(!ssDone&&h.tStr>sunset){ html+=`<div class="m-sun-row ss">🌇 Sunset ${ssTime}</div>`; ssDone=true; }
 
-    const[wxIcon]=wmoInfo(h.code);
+    const wxIcon=wxSignHTML(h.code);
     const barPct=windBarPct(h.kn);
     const barCol=windBarColor(h.kn);
     const rowCls=['m-row',wsCls,h.qualifying?'kite-on':'',h.type==='rain'?'rain-row':'',!h.inDay?'night':''].filter(Boolean).join(' ');

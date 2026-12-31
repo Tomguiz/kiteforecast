@@ -62,7 +62,7 @@ test('16-day rail renders one day-card per day with min/max, emoji and session g
   await expect(card0).toHaveClass(/has-session/);
   await expect(card0.locator('.tds-dc-range')).toContainText('25'); // peak qualifying wind
   await expect(card0.locator('.tds-dc-range')).toContainText('28'); // max gust (↑)
-  await expect(card0.locator('.tds-dc-wx')).toContainText('☀️');
+  await expect(card0.locator('.tds-dc-wx .wxa')).toHaveAttribute('data-wx', 'sun');
 
   // Day 1: light/rainy card — no session glow
   const card1 = cards.nth(1);
