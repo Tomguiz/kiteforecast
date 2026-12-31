@@ -7571,7 +7571,6 @@ function openSection(key){
   $('ppHdrTitle').textContent=s.title;
   _showOnlyPanel(key);
   s.render();
-  if(key==='notifs'){ try{ localStorage.setItem('kf_notifsSeenAt', Date.now()); }catch{} _setTabBadge('ppNotifCount',0); }
   if(key==='contrib') markContributionsSeen();
   updateTabBadges();
 }
@@ -9172,7 +9171,6 @@ function recomputeProfileBtnBadge(){
 
 // ── Tab badges ────────────────────────────────────────────────────────────────
 // Badges signal "something new / needs action" — not a settings count.
-//  • Notifications: alerts added but not yet seen in the panel (cleared on open).
 //  • Contributions: spot suggestions/requests reviewed since last opened (cleared on open).
 //  • Friends: pending friend requests (cleared when accepted/declined).
 //  • Admin: pending spot requests / updates / claims to review (cleared when reviewed).
@@ -9180,18 +9178,10 @@ async function updateTabBadges(){
   const sb=getSb(); const email=_authSession?.user?.email||loadProfile().email;
   if(!email) return;
 
-  // Notifications — count alerts created after the last time the tab was opened.
-  try{
-    const seenAt=+(localStorage.getItem('kf_notifsSeenAt')||0);
-    // Count distinct user-created alerts since last open: each followed spot (1)
-    // and each standalone day alert (1). Skip auto-added day children of a spot
-    // (fromSpot) so following one spot badges as 1, not 1-per-session.
-    const unseen=loadNotifs().filter(n=>
-      (n.type==='spot' || (n.type==='day' && !n.fromSpot))
-      && n.createdAt && new Date(n.createdAt).getTime()>seenAt
-    ).length;
-    _setTabBadge('ppNotifCount',unseen);
-  }catch{}
+  // Notifications carry no count. It used to count the alerts the rider had
+  // created themselves since last opening the panel: nothing new to them, and
+  // shown on the profile picture, which opens a different page.
+  _setTabBadge('ppNotifCount',0);
 
   if(!sb) return;
 
