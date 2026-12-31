@@ -298,11 +298,63 @@
     }
     .tds-dc-head { display:flex; align-items:center; justify-content:space-between; gap:1px; }
     .tds-dc-day { font-size:.52rem; font-weight:600; color:var(--text); white-space:nowrap; letter-spacing:-.03em; }
-    .tds-dc-wx  { font-size:.64rem; line-height:1; }
+    .tds-dc-wx  { font-size:7px; line-height:0; }
+    /* Weather signs drawn in CSS so they can move: rain falls, the sun turns,
+       cloud drifts. Every length is in em, so font-size is the size. */
+    .wxa { display:inline-block; position:relative; width:1.7em; height:1.5em; vertical-align:middle; flex-shrink:0; }
+    .wxa > * { position:absolute; display:block; }
+    .wxa .cl { left:.25em; top:.4em; width:1.3em; height:.6em; border-radius:.6em; background:#cbd5e1; }
+    .wxa .cl::before, .wxa .cl::after { content:''; position:absolute; background:inherit; border-radius:50%; }
+    .wxa .cl::before { left:.25em; top:-.35em; width:.65em; height:.65em; }
+    .wxa .cl::after { left:.7em; top:-.2em; width:.45em; height:.45em; }
+    .wxa .cl.dk { background:#94a3b8; top:.3em; }
+    .wxa .cl.hi { top:.3em; }
+    .wxa .cl.lo { top:.55em; }
+    .wxa .cl.dr { animation:wxa-drift 5s ease-in-out infinite; }
+    .wxa .sn { left:.45em; top:.3em; width:.8em; height:.8em; border-radius:50%; background:#fbbf24; }
+    .wxa .sn::before { content:''; position:absolute; inset:-.3em; border-radius:50%;
+      background:repeating-conic-gradient(rgba(251,191,36,.9) 0 8deg,transparent 8deg 45deg);
+      -webkit-mask:radial-gradient(circle,transparent .45em,#000 .5em); mask:radial-gradient(circle,transparent .45em,#000 .5em);
+      animation:wxa-spin 14s linear infinite; }
+    .wxa .sn.sm { left:.1em; top:.05em; width:.65em; height:.65em; }
+    .wxa .sn.sm::before { -webkit-mask:radial-gradient(circle,transparent .375em,#000 .425em); mask:radial-gradient(circle,transparent .375em,#000 .425em); }
+    .wxa .dp { top:1.05em; width:.1em; height:.3em; background:#38bdf8; border-radius:.05em; animation:wxa-fall .9s linear infinite; }
+    .wxa .fk { top:1.05em; width:.15em; height:.15em; background:#e2e8f0; border-radius:50%; animation:wxa-fall 1.8s linear infinite; }
+    .wxa .p1 { left:.5em; } .wxa .p2 { left:.85em; animation-delay:-.3s; } .wxa .p3 { left:1.2em; animation-delay:-.6s; }
+    .wxa .bolt { left:.75em; top:.9em; width:0; height:0; border-left:.2em solid transparent; border-right:.1em solid transparent; border-top:.5em solid #fde047; animation:wxa-blink 2.6s steps(1) infinite; }
+    .wxa .fg { left:.2em; height:.125em; border-radius:.1em; background:#94a3b8; animation:wxa-drift 4s ease-in-out infinite; }
+    .wxa .f1 { top:.4em; width:1.2em; } .wxa .f2 { top:.7em; left:.5em; width:.9em; animation-delay:-1s; } .wxa .f3 { top:1em; width:1.1em; animation-delay:-2s; }
+    @keyframes wxa-drift { 0%,100%{transform:translateX(-.15em)} 50%{transform:translateX(.15em)} }
+    @keyframes wxa-spin { to{transform:rotate(360deg)} }
+    @keyframes wxa-fall { 0%{transform:translateY(0);opacity:0} 20%{opacity:1} 100%{transform:translateY(.45em);opacity:0} }
+    @keyframes wxa-blink { 0%,62%,70%,100%{opacity:.25} 64%,68%{opacity:1} }
+    /* What falls from the sky takes the whole card: rain, snow, storm. Sun and
+       cloud stay in the sign, so the wind numbers of a rideable day stay clean. */
+    .tds-fx { position:absolute; inset:0; border-radius:inherit; overflow:hidden; pointer-events:none; }
+    .tds-day-card > :not(.tds-fx) { position:relative; z-index:1; }
+    .tds-fx.rain, .tds-fx.storm { background:linear-gradient(180deg,rgba(56,189,248,.12),transparent 75%); }
+    .tds-fx s { position:absolute; text-decoration:none; }
+    .tds-fx.rain s, .tds-fx.storm s { top:-12px; width:1.5px; height:10px; background:linear-gradient(180deg,transparent,rgba(125,211,252,.8)); animation:tds-rain 1s linear infinite; }
+    .tds-fx.snow s { top:-5px; width:2.5px; height:2.5px; border-radius:50%; background:rgba(226,232,240,.85); animation:tds-snow 4s linear infinite; }
+    .tds-fx.storm::after { content:''; position:absolute; inset:0; animation:tds-flash 3.4s steps(1) infinite; }
+    @keyframes tds-rain { to{transform:translateY(130px)} }
+    @keyframes tds-snow { 0%{transform:translate(0,0)} 50%{transform:translate(4px,60px)} 100%{transform:translate(-2px,120px)} }
+    @keyframes tds-flash { 0%,58%,62%,66%,100%{background:rgba(253,224,71,0)} 60%{background:rgba(253,224,71,.26)} 64%{background:rgba(253,224,71,.14)} }
+    /* The sky of each daylight hour, on the same grid as the wind bars below
+       it: the sign says what the session gets, the ribbon says when. */
+    .tds-sky { display:flex; gap:1px; height:3px; margin-bottom:3px; }
+    .tds-sky i { flex:1; min-width:1px; display:block; }
+    @media (prefers-reduced-motion:reduce) { .wxa *, .wxa *::before, .tds-fx s, .tds-fx::after { animation:none !important; } }
     .tds-dc-range { font-size:.64rem; font-weight:700; color:var(--text); letter-spacing:-.02em; white-space:nowrap; }
     .tds-dc-gust { color:var(--tdim); font-weight:600; font-size:.57rem; }
     .tds-dc-spark { margin-top:auto; line-height:0; }
-    .tds-spark { display:block; width:100%; height:24px; }
+    /* One thin bar per daylight hour, and a tick above it for that hour's gust.
+       A line hid the gusts entirely and made a three-hour window look like a
+       slope; bars read hour by hour and still fit sixteen days across. */
+    .tds-bars { display:flex; align-items:flex-end; gap:1px; height:26px; }
+    .tds-bars i { flex:1; height:100%; position:relative; display:block; min-width:1px; }
+    .tds-bars i b { position:absolute; left:0; right:0; bottom:0; border-radius:1px 1px 0 0; }
+    .tds-bars i u { position:absolute; left:0; right:0; height:2px; }
     .rws-trend { display:block; width:100%; height:44px; }
     /* On desktop the 16 days fit across the width, so the rail becomes a full
        summary bar instead of something to swipe. */
@@ -313,7 +365,8 @@
       .tds-dc-day { font-size:.62rem; }
       .tds-dc-range { font-size:.72rem; }
       .tds-dc-gust { font-size:.62rem; }
-      .tds-spark { height:28px; }
+      .tds-bars { height:32px; }
+      .tds-dc-wx { font-size:11px; }
     }
 
     /* One row per day, identical on desktop and mobile. */
@@ -336,16 +389,26 @@
     .fg-going.is-going:hover { background:rgba(34,197,94,.26) !important; border-color:#4ade80 !important; }
     .fday-head {
       display:grid; align-items:center; gap:12px; padding:10px 13px; cursor:pointer;
-      grid-template-columns:74px 46px 1fr 118px 58px auto 26px 20px;
+      grid-template-columns:74px 46px 1fr 118px 58px auto 26px 24px;
     }
     .fday-head:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
     .fd-date { font-size:.82rem; font-weight:700; color:var(--text); white-space:nowrap; }
     .fd-num { display:block; font-size:.68rem; font-weight:500; color:var(--tdim); }
     .fd-wx { display:flex; align-items:center; gap:5px; }
-    .fd-wx .wx-icon { font-size:1.05rem; }
     .fd-temp { font-size:.72rem; color:var(--tdim); font-variant-numeric:tabular-nums; }
-    .fd-ribbon { display:flex; align-items:flex-end; gap:2px; height:26px; min-width:0; }
-    .fd-ribbon i { flex:1; border-radius:2px 2px 0 0; display:block; min-width:1px; }
+    /* Each hour is a column: the bar carries its knots, the tick above it is
+       the gust. The row used to show a shape with no number on it, so the rider
+       had to open the day to learn whether "green" meant 16 kn or 24. */
+    .fd-ribbon { display:flex; align-items:flex-end; gap:2px; height:40px; min-width:0; }
+    .fd-ribbon i { flex:1; height:100%; position:relative; display:block; min-width:1px; font-style:normal; }
+    .fd-ribbon i b { position:absolute; left:0; right:0; bottom:0; border-radius:2px 2px 0 0;
+      display:flex; align-items:flex-end; justify-content:center; padding-bottom:2px;
+      font-size:.66rem; font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
+    .fd-ribbon i b.off { font-weight:500; }
+    .fd-ribbon i u { position:absolute; left:0; right:0; height:2px; border-radius:1px; }
+    /* The one number a phone has room for: the strongest rideable hour. */
+    .fd-ribbon i em { display:none; position:absolute; left:-10px; right:-10px; text-align:center;
+      font-style:normal; font-size:.6rem; font-weight:700; line-height:1; color:var(--text); }
     .fd-win { font-size:.74rem; color:var(--gray); text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
     .fd-kite { font-size:.78rem; font-weight:700; color:#5dd4f0; text-align:center; white-space:nowrap; }
     .fd-kite.none { color:var(--tdim); font-weight:400; }
@@ -354,14 +417,28 @@
        16 stacked in the top corner under the header. */
     .fday-head .card-bell { position:static; opacity:.45; }
     .fday-head .card-bell.active { opacity:1; }
-    .fd-caret { color:var(--tdim); font-size:.8rem; text-align:center; transition:transform .18s ease; }
-    .fday.open .fd-caret { transform:rotate(180deg); }
+    /* The caret was a 10px grey glyph and nothing else said "this opens". It is
+       now a round button, and the whole row answers the pointer. */
+    .fd-caret { width:24px; height:24px; border:1px solid var(--border); border-radius:50%;
+      display:flex; align-items:center; justify-content:center; justify-self:center;
+      color:var(--gray); font-size:.78rem; line-height:1;
+      transition:transform .18s ease, color .15s ease, border-color .15s ease; }
+    .fday.open .fd-caret { transform:rotate(180deg); color:var(--accent); border-color:var(--accent); }
+    @media (hover:hover) {
+      .fday-head:hover { background:var(--card-hov); }
+      .fday-head:hover .fd-caret { color:var(--accent); border-color:var(--accent); }
+    }
     @media (prefers-reduced-motion:reduce) { .fd-caret { transition:none; } }
     /* Below ~700px the window and rating drop out: the ribbon and the kite
        size are what the rider actually scans for. */
     @media (max-width:760px) {
-      .fday-head { grid-template-columns:62px 42px 1fr 52px 26px 18px; gap:8px; padding:9px 10px; }
+      .fday-head { grid-template-columns:62px 42px 1fr 52px 26px 24px; gap:8px; padding:9px 10px; }
       .fd-win, .fd-rate { display:none; }
+      /* Sixteen columns share about 150px here: no room for a number in each. */
+      /* room above the bars for the one peak number, which sits over its gust tick */
+      .fd-ribbon { gap:1px; height:50px; padding-top:11px; box-sizing:border-box; }
+      .fd-ribbon i b { font-size:0; padding:0; }
+      .fd-ribbon i em { display:block; }
       .fd-date { font-size:.78rem; }
     }
     /* ── hourly matrix inside an open day ── */
@@ -387,7 +464,16 @@
     table.fg tr.fg-hr td.fg-now { box-shadow:inset 0 0 0 1.5px var(--accent); border-radius:3px; color:var(--accent); }
     /* Rain, drizzle and cloud are barely separable below ~16px on a dark ground. */
     table.fg tr.fg-wx td { font-size:1.05rem; height:30px; line-height:1; }
-    table.fg tr.fg-gust td, table.fg tr.fg-temp td { font-size:.7rem; color:var(--tdim); }
+    table.fg tr.fg-wx .wxa { font-size:.82em; }
+    table.fg tr.fg-temp td { font-size:.7rem; color:var(--tdim); }
+    /* Wind as a bar whose height is the speed, gusts as a coloured cell under
+       it. The gust row used to be small grey text, which is how a 35 kn gust
+       on a 24 kn hour went unnoticed. */
+    table.fg tr.fg-kn td { height:58px; vertical-align:bottom; padding:0; border-right-color:var(--card); }
+    .fg-wb { display:flex; flex-direction:column; justify-content:flex-end; height:58px; }
+    .fg-wb span { font-size:.78rem; line-height:1; padding-bottom:3px; }
+    .fg-wb i { display:block; }
+    table.fg tr.fg-gust td { font-size:.76rem; border-right-color:var(--card); }
     table.fg tr.fg-kite td { color:#5dd4f0; font-weight:700; }
     table.fg tr.fg-kite td.fg-dim { color:var(--tdim); font-weight:400; }
     .fg-arrow { display:inline-block; color:var(--accent); font-size:.85rem; line-height:1; }
@@ -427,7 +513,6 @@
     .day-label { font-size:.65rem; font-weight:600; text-transform:uppercase; letter-spacing:.07em; color:var(--gray); text-align:center; line-height:1.3; }
     .day-label .dn { color:var(--text); font-size:.8rem; display:block; font-weight:700; margin-top:1px; }
     .card-top  { display:flex; align-items:center; gap:5px; width:100%; justify-content:center; }
-    .wx-icon   { font-size:clamp(1.3rem,2vw,1.65rem); line-height:1; }
     .t-range   { font-size:.75rem; color:var(--tdim); line-height:1.3; }
     .t-range strong { color:var(--text); display:block; font-size:.86rem; }
 
@@ -2199,6 +2284,48 @@ const wmoInfo = c => WMO[c] ?? ['🌡','—'];
 const isRainy = c => c!=null && c>=51;
 // WMO snow codes (distinct from rain)
 const isSnowy = c => c!=null && ([71,73,75,77,85,86].includes(c));
+// One of seven skies, from a WMO code. Everything that draws weather — the
+// sign, the hour ribbon, the falling rain on a card — goes through this.
+function wxKind(c){
+  if(c==null) return 'none';
+  if(c>=95) return 'storm';
+  if(isSnowy(c)) return 'snow';
+  if(c>=51) return 'rain';
+  if(c===45||c===48) return 'fog';
+  if(c===3) return 'cloud';
+  return c===0?'sun':'mix';
+}
+const WX_PARTS={
+  sun:'<i class="sn"></i>',
+  mix:'<i class="sn sm"></i><i class="cl lo dr"></i>',
+  cloud:'<i class="cl dr"></i>',
+  fog:'<i class="fg f1"></i><i class="fg f2"></i><i class="fg f3"></i>',
+  rain:'<i class="cl dk"></i><i class="dp p1"></i><i class="dp p2"></i><i class="dp p3"></i>',
+  snow:'<i class="cl hi"></i><i class="fk p1"></i><i class="fk p2"></i><i class="fk p3"></i>',
+  storm:'<i class="cl dk"></i><i class="bolt"></i>',
+};
+// The animated weather sign. `data-wx` carries the kind and the label names it
+// for a screen reader, since the drawing itself is only shapes.
+function wxSignHTML(c){
+  const k=wxKind(c);
+  if(k==='none') return '';
+  return `<span class="wxa" data-wx="${k}" role="img" aria-label="${wmoInfo(c)[1]}">${WX_PARTS[k]}</span>`;
+}
+const WX_SKY={sun:'#fbbf24',mix:'#fcd34d',cloud:'#94a3b8',fog:'#64748b',rain:'#38bdf8',snow:'#e2e8f0',storm:'#818cf8',none:'transparent'};
+// One segment per hour, aligned with tdsBarsHTML (same hours, same gap).
+function tdsSkyHTML(hrs){
+  const list=(hrs||[]).filter(h=>h&&h.kn!=null&&!isNaN(h.kn));
+  return '<div class="tds-sky">'+list.map(h=>`<i data-wx="${wxKind(h.code)}" style="background:${WX_SKY[wxKind(h.code)]}"></i>`).join('')+'</div>';
+}
+// Rain, snow and storm fall across the whole card; any other sky draws nothing.
+function tdsFxHTML(c){
+  const k=wxKind(c);
+  if(k!=='rain'&&k!=='snow'&&k!=='storm') return '';
+  const n=k==='snow'?7:8;
+  let drops='';
+  for(let i=0;i<n;i++) drops+=`<s style="left:${Math.round(6+i*(88/(n-1)))}%;animation-delay:-${((i*37)%11)/(k==='snow'?3:10)}s;animation-duration:${k==='snow'?3.2+(i%4)*.5:.8+(i%4)*.12}s"></s>`;
+  return `<div class="tds-fx ${k}">${drops}</div>`;
+}
 // Most significant weather code among a day's DAYLIGHT hours. The daily card
 // must use this (not Open-Meteo's 24h daily weather_code) for its icon + rating,
 // otherwise a night-only shower flags the card as "rain" while every daylight
@@ -2209,6 +2336,17 @@ const isSnowy = c => c!=null && ([71,73,75,77,85,86].includes(c));
 function daylightWeatherCode(dayHours,fallbackCode){
   const codes=(dayHours||[]).map(h=>h.code).filter(c=>c!=null);
   return codes.length?Math.max(...codes):fallbackCode;
+}
+// The sky a rider will actually be under. On a day with a session the icon
+// answers for the session's hours only: a morning shower followed by a clear
+// rideable afternoon used to paint the whole day as rain, on a card whose own
+// badge said "5h · good". With no session there is no window to speak for, so
+// the day's daylight weather stands. `inWindow` is aligned to dayHours.
+// The RATING keeps reading the daylight code — this is what the icon shows,
+// not what the day is scored on.
+function sessionWeatherCode(dayHours,inWindow,fallbackCode){
+  const win=(dayHours||[]).filter((h,i)=>inWindow&&inWindow[i]);
+  return win.length>=2?daylightWeatherCode(win,fallbackCode):daylightWeatherCode(dayHours,fallbackCode);
 }
 
 // ══════════════════════════════════
@@ -2366,7 +2504,7 @@ async function _rwsNearest(lat,lon){
     viewerUrl:`https://rwsos.rws.nl/viewer/map/noordzee/meteo/location/${encodeURIComponent(st.id)}`,
   };
 }
-// tdsSparkSVG is built for ~24 hourly points in a 58x26px box. The 1-minute
+// A sparkline this small holds ~24 points in a 58x26px box. The 1-minute
 // feed yields ~180 points over 3h — 0.3px apart, an unreadable hairline.
 // Downsample to evenly spaced samples so the sparkline reads as a trend. The
 // first and last points are always kept, so the line still ends on the most
@@ -2400,7 +2538,7 @@ async function _rwsTrend(stationId){
   _rwsTrendCache.set(stationId,{data,ts:Date.now()});
   return data;
 }
-// The 3h trend line is NOT the day-card sparkline. tdsSparkSVG normalises
+// The 3h trend line is NOT the day card's hour bars. Those are normalised
 // against a fixed 0-45 kn axis — right for comparing whole days, useless here:
 // three hours of 6-8 kn wind came out as ~1.3px of movement in a 24px box, a
 // flat hairline with nothing on screen saying what it covered. This scales to
@@ -2649,45 +2787,23 @@ function sparkYFrac(kn){
   return Math.pow(t,GAMMA);
 }
 
-// Filled area sparkline of an array of knots, normalized to MAX_KN=45.
-// Returns an inline SVG string (~58×26 viewBox). Empty/blank if no data.
-// mask (optional): boolean[] aligned to knArr; consecutive true runs are drawn
-// as a bright-green overlay segment on top of the base line (the good-wind
-// window), leaving the rest of the line its base `color`.
-function tdsSparkSVG(knArr,color,mask){
-  const W=58,H=26,GREEN='#4ade80';
-  const pts=(knArr||[]).filter(v=>v!=null&&!isNaN(v));
-  if(pts.length===0) return `<svg class="tds-spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"></svg>`;
-  const n=pts.length;
-  const y=kn=>H-sparkYFrac(kn)*(H-2)-1; // non-linear lift, 1px top/bottom inset
-  const px=i=>n===1?(i===0?0:W):i*(W/(n-1));
-  // single point → flat line spanning the full card width; multi-point → profile
-  const line=n===1
-    ?`0,${y(pts[0]).toFixed(1)} ${W},${y(pts[0]).toFixed(1)}`
-    :pts.map((kn,i)=>`${px(i).toFixed(1)},${y(kn).toFixed(1)}`).join(' ');
-  const area=`0,${H} `+line+` ${W},${H}`;
-  // green overlay: one polyline per maximal run of consecutive masked points
-  let overlay='';
-  if(Array.isArray(mask)&&mask.length===pts.length&&n>1){
-    let i=0;
-    while(i<n){
-      if(!mask[i]){ i++; continue; }
-      let j=i; while(j+1<n&&mask[j+1]) j++;
-      // defensive: a lone masked point can't draw a line, so extend to a
-      // neighbour. (dayGoodWindowMask never emits a lone point — every marked
-      // hour has a marked neighbour — but keep this for hand-built masks.)
-      const a=i===j?Math.max(0,i-1):i, b=i===j?Math.min(n-1,i+1):j;
-      const seg=[];
-      for(let k=a;k<=b;k++) seg.push(`${px(k).toFixed(1)},${y(pts[k]).toFixed(1)}`);
-      overlay+=`<polyline points="${seg.join(' ')}" fill="none" stroke="${GREEN}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
-      i=j+1;
-    }
-  }
-  return `<svg class="tds-spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">`
-    +`<polygon points="${area}" fill="${color}" fill-opacity="0.22"/>`
-    +`<polyline points="${line}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>`
-    +overlay
-    +`</svg>`;
+// The day card's hour bars. One column per daylight hour: the bar is the wind,
+// the tick above it that hour's gust, both on the sparkYFrac scale. mask
+// (optional): boolean[] aligned to hrs, true for the hours inside the 2h+
+// good-wind window. Those take the wind colour; every other hour is grey, so a
+// strong day from the wrong quarter never reads as a session.
+const TDS_BAR_OFF='#475569';
+function tdsBarsHTML(hrs,mask){
+  const list=(hrs||[]).filter(h=>h&&h.kn!=null&&!isNaN(h.kn));
+  if(!list.length) return '<div class="tds-bars"></div>';
+  const lit=i=>Array.isArray(mask)&&mask.length===list.length&&!!mask[i];
+  return '<div class="tds-bars">'+list.map((h,i)=>{
+    const on=lit(i);
+    const barPct=Math.max(6,Math.round(sparkYFrac(h.kn)*88));
+    const gustPct=h.gustKn?Math.min(97,Math.max(barPct+6,Math.round(sparkYFrac(h.gustKn)*88))):0;
+    return `<i${on?' class="on"':''}><b style="height:${barPct}%;background:${on?windBarColor(h.kn):TDS_BAR_OFF}"></b>${
+      gustPct?`<u style="bottom:${gustPct}%;background:${on?windBarColor(h.gustKn):TDS_BAR_OFF}"></u>`:''}</i>`;
+  }).join('')+'</div>';
 }
 
 function classifyHour(kn,dir,code,gustKn=0){
@@ -4542,7 +4658,10 @@ function renderGoodDaysSection(){
       // the number the rating is built on: the best hours' average
       const dKn=Math.round(dStats.bestKn);
       kn.style.color=speedColor(dKn);
-      kn.textContent=`\uD83D\uDCA8 ${dKn} kn${d.dir?` \u00b7 ${d.dir}`:''}`;
+      // the arrow shows where the wind blows TO, like the Dir row of the hourly
+      // table; d.dir is a compass point, so an unknown one just drops the arrow
+      const dArrow=ARROWS8[DIRS8.indexOf(d.dir)]||'';
+      kn.textContent=`\uD83D\uDCA8 ${dKn} kn${d.dir?` \u00b7 ${dArrow?dArrow+' ':''}${d.dir}`:''}`;
       c.appendChild(kn);
 
       if(d.startHr!==null&&d.startHr!==undefined){
@@ -5839,14 +5958,22 @@ function openForecastDay(dateStr,idx){
     const isNow=isToday&&h.hour===nowH;
     return `<td class="${isNow?'fg-now':''}">${String(h.hour).padStart(2,'0')}</td>`;
   }).join(''));
-  t+=rowOf('fg-wx','',day.map(h=>cell(h,wmoInfo(h.code)[0])).join(''));
+  t+=rowOf('fg-wx','',day.map(h=>cell(h,wxSignHTML(h.code))).join(''));
   // Colour marks the hours you can actually ride. Speed alone was misleading:
   // 20 kn from the wrong quarter came out bright green, indistinguishable from
   // a genuine session, while the whole row competed for attention.
-  t+=rowOf('fg-kn','Wind',day.map(h=>h.qualifying
-    ? cell(h,h.kn,`background:${windBarColor(h.kn)};color:${windTextColor(h.kn)};font-weight:700`)
-    : cell(h,h.kn,'background:rgba(51,65,85,.35);color:var(--tdim);font-weight:500')).join(''));
-  if(on('gusts')) t+=rowOf('fg-gust','Gusts',day.map(h=>cell(h,h.gustKn||'\u2014')).join(''));
+  const wbH=kn=>Math.round(Math.min(kn,45)/45*36)+4;
+  t+=rowOf('fg-kn','Wind',day.map(h=>cell(h,h.qualifying
+    ? `<div class="fg-wb"><span style="color:var(--text);font-weight:700">${h.kn}</span><i style="height:${wbH(h.kn)}px;background:${windBarColor(h.kn)}"></i></div>`
+    : `<div class="fg-wb"><span style="color:var(--tdim);font-weight:500">${h.kn}</span><i style="height:${wbH(h.kn)}px;background:rgba(51,65,85,.35)"></i></div>`)).join(''));
+  // Gusts take the same ramp as the wind, so orange and purple mean the same
+  // thing in both rows. Only on rideable hours: colour on an hour nobody can
+  // ride is the noise the wind row already got rid of.
+  if(on('gusts')) t+=rowOf('fg-gust','Gusts',day.map(h=>!h.gustKn
+    ? cell(h,'\u2014','color:var(--tdim)')
+    : h.qualifying
+      ? cell(h,h.gustKn,`background:${windBarColor(h.gustKn)};color:${windTextColor(h.gustKn)};font-weight:700`)
+      : cell(h,h.gustKn,'background:rgba(51,65,85,.35);color:var(--tdim);font-weight:500')).join(''));
   if(on('dir')) t+=rowOf('fg-dir','Dir',day.map(h=>
     `<td title="${compass(h.dir)} ${h.dir}\u00b0"><span class="fg-arrow" style="transform:rotate(${(h.dir+180)%360}deg)">\u2191</span>${
       on('degrees')?`<span class="fg-deg">${h.dir}\u00b0</span>`:''}</td>`).join(''));
@@ -6159,7 +6286,6 @@ function renderGrid(){
     // icon + rating reflect the DAYLIGHT weather, not Open-Meteo's 24h daily
     // code (which would flag night-only rain — see daylightWeatherCode)
     const code=daylightWeatherCode(day,daily.weather_code[i]);
-    const[icon]=wmoInfo(code);
     const{short,num}=fmtDate(dateStr);
     const rating=rateDay(stats,code,hasBadDir,peakDayKn);
     const _srH=parseInt(daily.sunrise[i].slice(11,13),10);
@@ -6210,11 +6336,20 @@ function renderGrid(){
     // One row per day: the whole 16 days scan vertically, and the hour-by-hour
     // table lives inside the day you open. The 16 dense cards this replaces
     // showed every day's detail at once, which is what made the view unreadable.
+    // The strongest hour of the session: the one number a phone row can show.
+    let pkIdx=-1;
+    day.forEach((h,idx)=>{ if(inValidRun[idx]&&(pkIdx<0||h.kn>day[pkIdx].kn)) pkIdx=idx; });
     const ribbon=day.map((h,idx)=>{
-      const pct=Math.max(12,windBarPct(h.kn));
       const lit=inValidRun[idx];
-      return `<i style="height:${pct}%;background:${lit?windBarColor(h.kn):'var(--border)'}"
-        title="${h.tStr.slice(11,16)} \u00b7 ${h.kn}kn \u00b7 ${compass(h.dir)} ${h.dir}\u00b0"></i>`;
+      // floor of 38% so the number always has a bar to sit in
+      const barPct=Math.max(38,Math.min(80,windBarPct(h.kn)+18));
+      const gustPct=h.gustKn?Math.max(barPct+6,Math.min(96,windBarPct(h.gustKn)+22)):0;
+      const bar=lit
+        ?`<b style="height:${barPct}%;background:${windBarColor(h.kn)};color:${windTextColor(h.kn)}">${h.kn}</b>`
+        :`<b class="off" style="height:${barPct}%;background:rgba(51,65,85,.45);color:var(--tdim)">${h.kn}</b>`;
+      const tick=lit&&gustPct?`<u style="bottom:${gustPct}%;background:${windBarColor(h.gustKn)}"></u>`:'';
+      const peak=idx===pkIdx?`<em style="bottom:calc(${gustPct||barPct}% + 4px)">${h.kn}</em>`:'';
+      return `<i title="${h.tStr.slice(11,16)} \u00b7 ${h.kn}kn${h.gustKn?' \u00b7 gusts '+h.gustKn+'kn':''} \u00b7 ${compass(h.dir)} ${h.dir}\u00b0">${bar}${tick}${peak}</i>`;
     }).join('');
 
     const winTxt=bestWindow(good)||(goodHours>0?`${goodHours}h`:'\u2014');
@@ -6233,10 +6368,10 @@ function renderGrid(){
     row.className='fday'+(goodHours>=2?' has-session':'')+(i>=10?' day-lowconf':'');
     row.dataset.date=dateStr;
     row.innerHTML=`
-      <div class="fday-head" role="button" tabindex="0" aria-expanded="false" title="Show the hour-by-hour table">
+      <div class="fday-head" role="button" tabindex="0" aria-expanded="false" title="Show the hour-by-hour table" aria-label="${short} ${num}: show the hour-by-hour table">
         <div class="fd-date">${short}<span class="fd-num">${num}</span></div>
-        <div class="fd-wx"><span class="wx-icon">${icon}</span><span class="fd-temp">${tMax}\u00b0</span></div>
-        <div class="fd-ribbon">${ribbon||'<i style="height:12%;background:var(--border)"></i>'}</div>
+        <div class="fd-wx"><span class="fd-temp">${tMax}\u00b0</span></div>
+        <div class="fd-ribbon">${ribbon||'<i><b class="off" style="height:12%;background:var(--border)"></b></i>'}</div>
         <div class="fd-win">${winTxt}</div>
         <div class="fd-kite${_k?'':' none'}">${kiteTxt}</div>
         <div class="fd-rate"><span class="rating-badge ${rating.cls}">${rating.label}</span></div>
@@ -6276,7 +6411,7 @@ function renderGrid(){
     $('tdsCols').innerHTML=daily.time.map((dateStr,i)=>{
       const {day,goodHours:gh,peakKn,peakDayKn}=buildDay(dateStr,daily.sunrise[i],daily.sunset[i]);
       const hasSession=gh>=2;
-      // valid-kn daylight hours drive both the spark and the green-window mask,
+      // valid-kn daylight hours drive both the bars and the good-window mask,
       // so the two stay index-aligned even if some hours lack a windspeed
       const validHrs=day.filter(h=>h.kn!=null&&!isNaN(h.kn));
       const kns=validHrs.map(h=>h.kn);
@@ -6284,18 +6419,13 @@ function renderGrid(){
       // same two numbers as the forecast cards below: peak qualifying wind ↑ max gust
       const dispKn=peakKn||peakDayKn;
       const gustKn=toKnotsR(daily.windgusts_10m_max[i]);
-      const maxKn=hasData?Math.round(Math.max(...kns)):null;
-      // daylight weather (not the 24h daily code) so a night-only shower doesn't
-      // mislabel the card — consistent with the forecast cards + hourly detail
-      const [emoji]=wmoInfo(daylightWeatherCode(day,daily.weather_code[i]));
-      // colour the base line by strength ONLY when the day is actually rideable
-      // (a 2h+ qualifying window); otherwise grey, so a strong-but-wrong-dir or
-      // rainy day doesn't show a misleading green line. The green-window overlay
-      // still marks exactly when conditions are good.
-      const sparkColor=(hasData&&hasSession)?windBarColor(maxKn):'#475569';
-      // mask the 2h+ consecutive good-wind window so the spark highlights it green
+      // the 2h+ consecutive good-wind window: only those hours take a colour, so
+      // a strong-but-wrong-dir or rainy day stays grey
       const winMask=hasSession?dayGoodWindowMask(validHrs.map(h=>({hr:h.hour,kn:h.kn,dir:h.dir,code:h.code,gustKn:h.gustKn}))):null;
-      const spark=tdsSparkSVG(kns,sparkColor,winMask);
+      // the sky over the session when there is one, over the daylight hours
+      // otherwise (sessionWeatherCode); the ribbon above the bars gives every hour
+      const wxCode=sessionWeatherCode(validHrs,winMask,daily.weather_code[i]);
+      const spark=tdsSkyHTML(validHrs)+tdsBarsHTML(validHrs,winMask);
 
       const isNow=dateStr===localStr;
       const {short}=fmtDate(dateStr);
@@ -6306,7 +6436,7 @@ function renderGrid(){
       const titleTxt=hasData?`${dispKn}kn · ↑${gustKn}kn gust · ${gh}h qualifying`:'no data';
 
       return `<div class="tds-day-card${hasSession?' has-session':''}${i>=10?' tds-lowconf':''}" onclick="revealForecastDay('${dateStr}',${i})" title="${titleTxt}">
-        <div class="tds-dc-head"><span class="tds-dc-day">${lbl} ${dayNum}</span><span class="tds-dc-wx">${emoji}</span></div>
+        ${tdsFxHTML(wxCode)}<div class="tds-dc-head"><span class="tds-dc-day">${lbl} ${dayNum}</span><span class="tds-dc-wx">${wxSignHTML(wxCode)}</span></div>
         <div class="tds-dc-range">${rangeTxt}</div>
         <div class="tds-dc-spark">${spark}</div>
       </div>`;
@@ -6429,7 +6559,7 @@ function openModal(dateStr,dayIdx){
     if(!srDone){ html+=`<div class="m-sun-row">🌅 Sunrise ${srTime}</div>`; srDone=true; }
     if(!ssDone&&h.tStr>sunset){ html+=`<div class="m-sun-row ss">🌇 Sunset ${ssTime}</div>`; ssDone=true; }
 
-    const[wxIcon]=wmoInfo(h.code);
+    const wxIcon=wxSignHTML(h.code);
     const barPct=windBarPct(h.kn);
     const barCol=windBarColor(h.kn);
     const rowCls=['m-row',wsCls,h.qualifying?'kite-on':'',h.type==='rain'?'rain-row':'',!h.inDay?'night':''].filter(Boolean).join(' ');

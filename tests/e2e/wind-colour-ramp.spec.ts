@@ -63,9 +63,15 @@ test('the hourly matrix uses that text colour, not a fixed dark ink', async ({ g
     toggleForecastDay(D, 0);
   });
   const html = await page.locator('#fdb-2026-08-29 tr.fg-kn').innerHTML();
-  // The 8 kn hour does not qualify, so it is muted rather than coloured at all
-  // — that is what makes the rideable hours stand out.
+  // The 8 kn hour does not qualify, so its bar is muted rather than coloured at
+  // all — that is what makes the rideable hours stand out.
   expect(html).toContain('rgba(51,65,85,.35)');
-  // and the rideable hours keep the ramp colour with legible dark ink
-  expect(html).toContain('#0b1220');
+  // and the rideable hours keep the ramp colour
+  expect(html).toContain('#bef264');
+  // The number now sits ABOVE the wind bar; the coloured cell that needs
+  // legible ink is the gust under it.
+  const gusts = await page.locator('#fdb-2026-08-29 tr.fg-gust').innerHTML();
+  expect(gusts).toContain('#86efac');   // 20 kn gust, on the wind ramp
+  expect(gusts).toContain('#0b1220');   // dark ink on it
+  expect(gusts).toContain('rgba(51,65,85,.35)'); // muted on the hour nobody rides
 });

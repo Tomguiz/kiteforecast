@@ -2,12 +2,11 @@ import { test, expect } from '../fixtures/auth';
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-// The 16-day card's base sparkline was coloured purely by wind SPEED
-// (windBarColor(maxKn)), so a strong-but-not-rideable day (wrong direction or
-// rain) showed a misleading green line — contradicting the card's own
-// "× Wind dir / RAIN" verdict. The base line must be GREY unless the day is
-// actually rideable (hasSession, i.e. a 2h+ qualifying window). The green
-// good-window overlay still highlights exactly when conditions are good.
+// The 16-day card was once coloured purely by wind SPEED, so a
+// strong-but-not-rideable day (wrong direction or rain) showed a misleading
+// green — contradicting the card's own "× Wind dir / RAIN" verdict. Its hour
+// bars must be GREY unless the hour sits in a rideable window (a 2h+ qualifying
+// run); only those hours take the wind colour.
 
 const GREY = '#475569';
 
@@ -32,25 +31,27 @@ function seedOneDay(page: import('@playwright/test').Page, opts: {
   }, opts);
 }
 
-test('a strong but WRONG-DIRECTION day draws a grey (not green) base line', async ({ gotoApp, page }) => {
+test('a strong but WRONG-DIRECTION day draws grey bars', async ({ gotoApp, page }) => {
   await gotoApp('signedOut');
   // 22kn (green strength) but blowing from SW (225°) — not in the NW good set
   const svg = await seedOneDay(page, { dir: 225, code: 0, kn: 22 });
-  expect(svg).toContain(GREY);          // base line is neutral grey
-  expect(svg).not.toContain('#4ade80'); // no green window overlay either
+  expect(svg).toContain(GREY);            // bars are neutral grey
+  expect(svg).not.toContain('class="on"'); // and no hour is marked rideable
 });
 
-test('a strong but RAINY day draws a grey base line', async ({ gotoApp, page }) => {
+test('a strong but RAINY day draws grey bars', async ({ gotoApp, page }) => {
   await gotoApp('signedOut');
   // 22kn from NW (good dir) but rain (code 61) → not rideable
   const svg = await seedOneDay(page, { dir: 315, code: 61, kn: 22 });
   expect(svg).toContain(GREY);
 });
 
-test('a genuinely rideable day draws a coloured (green-strength) base line', async ({ gotoApp, page }) => {
+test('a genuinely rideable day draws coloured bars', async ({ gotoApp, page }) => {
   await gotoApp('signedOut');
   // 22kn from NW (good dir), clear → rideable
   const svg = await seedOneDay(page, { dir: 315, code: 0, kn: 22 });
-  expect(svg).not.toContain(GREY);   // base line is NOT the neutral grey
-  expect(svg).toContain('#4ade80');  // green good-window overlay present
+  expect(svg).not.toContain(GREY);    // no bar is the neutral grey
+  expect(svg).toContain('class="on"'); // the window hours are marked
+  expect(svg).toContain('#86efac');    // and carry the 22 kn wind colour
+  expect(svg).toContain('#f59e0b');    // with the 30 kn gust tick above them
 });

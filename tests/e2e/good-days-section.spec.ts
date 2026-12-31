@@ -100,6 +100,7 @@ test('each card carries the date, peak, direction, start and rating', async ({ g
   await expect(card.locator('.gd-date')).toContainText('Aug 26');
   await expect(card.locator('.gd-kn')).toContainText('27 kn');
   await expect(card.locator('.gd-kn')).toContainText('SW');
+  await expect(card.locator('.gd-kn')).toContainText('↗ SW');   // a south-west wind blows to the north-east
   await expect(card.locator('.gd-meta')).toContainText('from 09:00');
   // rateDay's own wording, so the section can never drift from the detail cards
   await expect(card.locator('.gd-rating')).toContainText('6h');
