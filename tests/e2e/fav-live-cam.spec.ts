@@ -299,3 +299,34 @@ test('a stale forecast hour animates nothing', async ({ gotoApp, page }) => {
   await expect(card.locator('.fav-card-live')).toContainText('No live reading');
   await expect(card.locator('.fav-turb')).toHaveCount(0);
 });
+
+test('the turbine slows as the wind drops and speeds up as it rises, without a reload', async ({ gotoApp, page }) => {
+  await gotoApp('signedIn');
+  const live = (kn: number) => ({ speedKn: kn, dirDeg: 235, gustKn: kn + 4, stationName: 'Cadzand wind', distanceKm: 5.4, ageMin: 3, viewerUrl: 'x' });
+  await render(page, { live: live(30) });
+  const card = page.locator('.fav-card').first();
+  const dur = async () => parseFloat(await card.locator('.fav-turb svg').evaluate(e => getComputedStyle(e).animationDuration));
+  // A new reading arrives on the same card: the minute refresh, run by hand.
+  const read = async (kn: number | null) => {
+    await page.evaluate(async (l: any) => { (window as any)._rwsNearest = async () => l; favRefreshWind(); }, kn === null ? null : live(kn));
+    await page.waitForTimeout(100);
+  };
+
+  const seen: number[] = [await dur()];
+  for (const kn of [24, 18, 12, 6, 3]) { await read(kn); seen.push(await dur()); await expect(card.locator('.fav-card-live')).toContainText(`${kn} kn`); }
+  // 30, 24, 18, 12, 6, 3 kn: each step turns slower than the one before.
+  for (let i = 1; i < seen.length; i++) expect(seen[i], `step ${i}`).toBeGreaterThan(seen[i - 1]);
+  expect(seen[1]).toBeCloseTo(1, 1);   // 24 kn = one turn a second
+  expect(seen[5]).toBeCloseTo(8, 1);   // 3 kn = one turn in 8 seconds
+
+  // The gust level follows too: none at 3 kn, back to the top level at 31.
+  await expect(card).not.toHaveClass(/is-windy/);
+  await expect(card.locator('.fav-wind')).toHaveCount(0);
+  await read(31);
+  await expect(card).toHaveClass(/is-windy-3/);
+  expect(await dur()).toBeLessThan(seen[0] + 0.01);
+  await expect(card.locator('.fav-turb')).toHaveCount(1);   // never duplicated
+
+  await read(2);   // too little wind to turn
+  await expect(card.locator('.fav-turb')).toHaveCount(0);
+});

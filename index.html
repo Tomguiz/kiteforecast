@@ -2511,6 +2511,11 @@ const FAV_WINDY_STREAKS=[0,2,3,5];
 // The turbine turns once every 24/kn seconds (24 kn = one turn a second),
 // never faster than FAV_TURB_MIN_S; below FAV_TURB_MIN_KN it is not shown.
 const FAV_TURB_MIN_KN=3, FAV_TURB_MIN_S=.35;
+const favTurbSeconds=kn=>Math.max(FAV_TURB_MIN_S,24/kn);
+// The favourite cards read the wind again this often while the page is visible.
+const FAV_WIND_REFRESH_MS=60000;
+function favRefreshWind(){ document.querySelectorAll('.fav-card').forEach(c=>{ if(c._refreshWind) c._refreshWind(); }); }
+setInterval(()=>{ if(document.visibilityState==='visible') favRefreshWind(); },FAV_WIND_REFRESH_MS);
 const FAV_TURB_SVG='<svg viewBox="-11 -11 22 22"><g><path d="M0 0L1.7-10.5L-1.7-10.5Z"/><path d="M0 0L1.7-10.5L-1.7-10.5Z" transform="rotate(120)"/><path d="M0 0L1.7-10.5L-1.7-10.5Z" transform="rotate(240)"/><circle r="2"/></g></svg>';
 const FAV_GUST_SVG='<svg viewBox="0 0 64 26"><path d="M2 9H40a6 6 0 1 0-6-6"/><path d="M2 16H52a5 5 0 1 1-5 5"/><path d="M12 23H30"/></svg>';
 // How far the wind may sit from one of a spot's listed good directions and
@@ -4874,15 +4879,22 @@ function renderHintChips(){
       l4.insertBefore(l4badge,l4txt);
       card.appendChild(l4);
       // Turbine + gusts for a wind speed, whichever source it comes from.
+      // Safe to call again with a new speed: the turbine changes pace and the
+      // gust level is rebuilt only when it changes.
       const showWind=kn=>{
-        if(card.querySelector('.fav-turb,.fav-wind')) return;
+        let tb=card.querySelector('.fav-turb');
         if(kn>=FAV_TURB_MIN_KN){
-          const tb=document.createElement('span'); tb.className='fav-turb'; tb.setAttribute('aria-hidden','true');
-          tb.innerHTML=FAV_TURB_SVG;
-          tb.style.setProperty('--ft-d',Math.max(FAV_TURB_MIN_S,24/kn).toFixed(2)+'s');
-          card.appendChild(tb);
-        }
+          if(!tb){
+            tb=document.createElement('span'); tb.className='fav-turb'; tb.setAttribute('aria-hidden','true');
+            tb.innerHTML=FAV_TURB_SVG; card.appendChild(tb);
+          }
+          tb.style.setProperty('--ft-d',favTurbSeconds(kn).toFixed(2)+'s');
+        }else if(tb) tb.remove();
         const windy=FAV_WINDY_KN.filter(k=>kn>k).length;
+        if(String(windy)===card.dataset.windy) return;
+        card.dataset.windy=String(windy);
+        card.classList.remove('is-windy','is-windy-1','is-windy-2','is-windy-3');
+        card.querySelector('.fav-wind')?.remove();
         if(windy){
           card.classList.add('is-windy','is-windy-'+windy);
           const fx=document.createElement('span'); fx.className='fav-wind'; fx.setAttribute('aria-hidden','true');
@@ -4895,28 +4907,35 @@ function renderHintChips(){
       // the number is labelled as a forecast and carries no LIVE pill.
       let _noLive=false;
       const _forecastWind=()=>{
-        if(!_noLive||card.dataset.fxWind) return;
+        if(!_noLive) return;
         const now=_fxNow(chipBestForSpot(f.lat,f.lon));
-        if(!now) return;
-        card.dataset.fxWind='1';
+        if(!now){ l4txt.textContent='No live reading'; l4.title=''; showWind(0); return; }
         const deg=now.dir==null?'':` ${dirArrow(now.dir)} ${Math.round(now.dir)}\u00b0`;
         l4txt.textContent=`${now.kn} kn${deg} \u00b7 forecast`;
         l4.title='No wind mast near this spot. Forecast for the current hour.';
         showWind(now.kn);
       };
-      const _liveMissing=()=>{ l4txt.textContent='No live reading'; _noLive=true; _forecastWind(); };
+      const _liveMissing=()=>{
+        _noLive=true; l4badge.style.display='none';
+        l4.classList.remove('is-firing'); l4ico.textContent='\uD83D\uDCE1';
+        _forecastWind();
+      };
       card._forecastWind=_forecastWind;
-      _rwsNearest(f.lat,f.lon).then(live=>{
+      // Read again every minute (see FAV_WIND_REFRESH_MS): the number, the
+      // turbine's pace and the gust level follow the wind as it rises or drops.
+      const _readWind=()=>_rwsNearest(f.lat,f.lon).then(live=>{
         if(!live){ _liveMissing(); return; }
+        _noLive=false;
         l4badge.style.display='inline-flex';
         const deg=live.dirDeg==null?'':` ${dirArrow(live.dirDeg)} ${Math.round(live.dirDeg)}\u00b0`;
         l4txt.textContent=`${live.speedKn} kn${deg}`;
         l4.title=`Measured now at ${live.stationName} \u00b7 ${live.distanceKm.toFixed(1)} km away`;
         showWind(live.speedKn);
-        if(_rwsIsFiringNow(live.speedKn,live.dirDeg,_liveDirs)){
-          l4.classList.add('is-firing'); l4ico.textContent='\uD83D\uDD25';
-        }
+        const firing=_rwsIsFiringNow(live.speedKn,live.dirDeg,_liveDirs);
+        l4.classList.toggle('is-firing',firing); l4ico.textContent=firing?'\uD83D\uDD25':'\uD83D\uDCE1';
       }).catch(_liveMissing);
+      card._refreshWind=_readWind;
+      _readWind();
 
       // Friends sit on the live line: independent of wind, so a mate going is
       // worth seeing on a calm day too.
