@@ -79,7 +79,9 @@ test('a spot with no mast in range says so, rather than sitting blank', async ({
   await renderFavs(page, { live: null });
 
   const live = page.locator('.fav-card .fav-card-live');
-  await expect(live).toContainText('No live reading');
+  // The forecast for this hour when the spot has one, else a plain statement.
+  await expect(live).toContainText(/No live reading|forecast/);
+  await expect(live.locator('.fav-live-badge')).toBeHidden();
   await expect(live).not.toHaveClass(/is-firing/);
 });
 

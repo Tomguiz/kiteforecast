@@ -71,7 +71,10 @@ test('shows nothing when the spot has no station in range', async ({ gotoApp, pa
 
   await expect(page.locator(LIVE)).not.toHaveClass(/is-firing/);
   await expect(page.locator('.fav-card')).toBeVisible();
-  await expect(page.locator(LIVE)).toContainText('No live reading');
+  // No mast: the line names the forecast for this hour, or says there is no
+  // reading at all. Never a LIVE pill.
+  await expect(page.locator(LIVE)).toContainText(/No live reading|forecast/);
+  await expect(page.locator(LIVE + ' .fav-live-badge')).toBeHidden();
 });
 
 test('shows one initial bubble per friend going today', async ({ gotoApp, page }) => {
