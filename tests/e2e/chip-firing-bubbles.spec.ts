@@ -42,7 +42,7 @@ test('shows the firing bubble at 15kn from a good direction', async ({ gotoApp, 
   await seedChip(page, { live: { speedKn: 21, dirDeg: 270 } });
 
   await expect(page.locator(LIVE)).toHaveClass(/is-firing/);
-  await expect(page.locator(LIVE)).toContainText('21 kn 270°');
+  await expect(page.locator(LIVE)).toContainText('21 kn → 270°');
 });
 
 test('stays quiet below 15kn', async ({ gotoApp, page }) => {
@@ -51,7 +51,7 @@ test('stays quiet below 15kn', async ({ gotoApp, page }) => {
 
   // the reading first: `is-firing` is added asynchronously, so asserting its
   // absence on its own would pass before the lookup had even resolved
-  await expect(page.locator(LIVE)).toContainText('14 kn 270°');
+  await expect(page.locator(LIVE)).toContainText('14 kn → 270°');
   await expect(page.locator(LIVE)).not.toHaveClass(/is-firing/);
 });
 
@@ -59,7 +59,7 @@ test('stays quiet on a strong wind from the wrong direction', async ({ gotoApp, 
   await gotoApp('signedIn');
   await seedChip(page, { live: { speedKn: 30, dirDeg: 135 } });
 
-  await expect(page.locator(LIVE)).toContainText('30 kn 135°');
+  await expect(page.locator(LIVE)).toContainText('30 kn ↖ 135°');
   await expect(page.locator(LIVE)).not.toHaveClass(/is-firing/);
 });
 
@@ -71,7 +71,10 @@ test('shows nothing when the spot has no station in range', async ({ gotoApp, pa
 
   await expect(page.locator(LIVE)).not.toHaveClass(/is-firing/);
   await expect(page.locator('.fav-card')).toBeVisible();
-  await expect(page.locator(LIVE)).toContainText('No live reading');
+  // No mast: the line names the forecast for this hour, or says there is no
+  // reading at all. Never a LIVE pill.
+  await expect(page.locator(LIVE)).toContainText(/No live reading|forecast/);
+  await expect(page.locator(LIVE + ' .fav-live-badge')).toBeHidden();
 });
 
 test('shows one initial bubble per friend going today', async ({ gotoApp, page }) => {
@@ -88,7 +91,7 @@ test('friend bubbles appear regardless of wind', async ({ gotoApp, page }) => {
   await gotoApp('signedIn');
   await seedChip(page, { live: { speedKn: 6, dirDeg: 270 }, friends: ['Vass'] });
 
-  await expect(page.locator(LIVE)).toContainText('6 kn 270°');
+  await expect(page.locator(LIVE)).toContainText('6 kn → 270°');
   await expect(page.locator(LIVE)).not.toHaveClass(/is-firing/);
   await expect(page.locator('.chip-friend')).toHaveText('V');
 });
@@ -98,7 +101,7 @@ test('shows both signals together when both are true', async ({ gotoApp, page })
   await seedChip(page, { live: { speedKn: 24, dirDeg: 300 }, friends: ['Ced'] });
 
   await expect(page.locator(LIVE)).toHaveClass(/is-firing/);
-  await expect(page.locator(LIVE)).toContainText('24 kn 300°');
+  await expect(page.locator(LIVE)).toContainText('24 kn ↘ 300°');
   await expect(page.locator('.chip-friend')).toHaveText('C');
 });
 
@@ -134,7 +137,7 @@ test('the bubble reports the exact degree the mast measured', async ({ gotoApp, 
   await gotoApp('signedIn');
   await seedChip(page, { live: { speedKn: 23, dirDeg: 250.1 } });
   await expect(page.locator(LIVE)).toHaveClass(/is-firing/);
-  await expect(page.locator(LIVE)).toContainText('23 kn 250°');
+  await expect(page.locator(LIVE)).toContainText('23 kn → 250°');
   await expect(page.locator(LIVE)).not.toContainText('W');
 });
 
@@ -146,13 +149,13 @@ test('fires at the 250° floor and not below it', async ({ gotoApp, page }) => {
   await gotoApp('signedIn');
   await seedChip(page, { live: { speedKn: 26, dirDeg: 250.1 } });
   await expect(page.locator(LIVE)).toHaveClass(/is-firing/);
-  await expect(page.locator(LIVE)).toContainText('26 kn 250°');
+  await expect(page.locator(LIVE)).toContainText('26 kn → 250°');
 });
 
 test('stays quiet just under the 250° floor', async ({ gotoApp, page }) => {
   await gotoApp('signedIn');
   await seedChip(page, { live: { speedKn: 26, dirDeg: 246.3 } });
-  await expect(page.locator(LIVE)).toContainText('26 kn 246°');   // still reported
+  await expect(page.locator(LIVE)).toContainText('26 kn ↗ 246°');   // still reported
   await expect(page.locator(LIVE)).not.toHaveClass(/is-firing/);  // but not firing
 });
 
@@ -166,6 +169,6 @@ test('still stays quiet once the wind is genuinely off the spot', async ({ gotoA
   // N NE SW W NW. The ±30° edge is pinned on isWindDirOK directly, in
   // tests/unit/rideability.test.ts, where the dirs are explicit.
   await seedChip(page, { live: { speedKn: 26, dirDeg: 135 } });
-  await expect(page.locator(LIVE)).toContainText('26 kn 135°');
+  await expect(page.locator(LIVE)).toContainText('26 kn ↖ 135°');
   await expect(page.locator(LIVE)).not.toHaveClass(/is-firing/);
 });

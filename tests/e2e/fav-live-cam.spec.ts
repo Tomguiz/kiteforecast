@@ -34,6 +34,9 @@ async function render(page: any, o: { live?: any; cams?: Record<string, string> 
       : o.live;
     (window as any)._friendsGoingToday = async () => ({});
     (window as any).fetchChipQualDays = async () => 2;
+    // No forecast rows unless a test seeds them: with no mast the card would
+    // otherwise fall back on the fixture forecast for the current hour.
+    Object.keys(chipBestCache).forEach(k => delete chipBestCache[k]);
     renderHintChips();
   }, o);
   await page.waitForTimeout(400);
@@ -46,7 +49,7 @@ test('the reading is labelled LIVE, not left to the icon', async ({ gotoApp, pag
   const line = page.locator('.fav-card .fav-card-live').first();
   await expect(line.locator('.fav-live-badge')).toBeVisible();
   await expect(line.locator('.fav-live-badge')).toContainText('LIVE');
-  await expect(line).toContainText('17 kn 61°');
+  await expect(line).toContainText('17 kn ↙ 61°');
 });
 
 test('the LIVE pill carries the app’s live pulse, not a bare word', async ({ gotoApp, page }) => {
@@ -252,5 +255,47 @@ test('a wind turbine turns on the card, faster as the live reading rises', async
   await render(page, { live: live(2) });
   await expect(card.locator('.fav-turb')).toHaveCount(0);
   await render(page, { live: null });
+  await expect(card.locator('.fav-turb')).toHaveCount(0);
+});
+
+test('a spot with no mast shows the forecast wind for this hour, labelled as forecast', async ({ gotoApp, page }) => {
+  await gotoApp('signedIn');
+  await render(page, { live: null });
+  const card = page.locator('.fav-card').first();
+  const line = card.locator('.fav-card-live');
+  await expect(line).toContainText('No live reading');
+  await expect(card.locator('.fav-turb')).toHaveCount(0);
+
+  // The forecast for the current hour arrives with the spot's forecast rows.
+  await page.evaluate(() => {
+    const wx = { utc_offset_seconds: 3600, hourly: { time: [] as string[], windspeed_10m: [] as number[], winddirection_10m: [] as number[] } };
+    const base = Date.now() + 3600 * 1000 - 2 * 3600 * 1000;   // two hours ago, spot time
+    for (let i = 0; i < 60; i++) {
+      wx.hourly.time.push(new Date(base + i * 3600 * 1000).toISOString().slice(0, 13) + ':00');
+      wx.hourly.windspeed_10m.push(i === 2 ? 13.4 : 2);   // 13.4 m/s = 26 kn, in the current hour only
+      wx.hourly.winddirection_10m.push(250);
+    }
+    const hrs = _fxHours(wx);
+    if (hrs.h.length !== 48 || hrs.h[0].kn !== 26) throw new Error('hours: ' + JSON.stringify(hrs.h.slice(0, 2)));
+    chipBestCache['51.3627,3.3062|'] = { days10: [], hrs };
+    (document.querySelector('.fav-card') as any)._forecastWind();
+  });
+
+  await expect(line).toContainText('26 kn → 250° · forecast');
+  await expect(line.locator('.fav-live-badge')).toBeHidden();
+  await expect(card).toHaveClass(/is-windy-2/);
+  await expect(card.locator('.fav-turb')).toHaveCount(1);
+  await expect(card.locator('.fav-wind s')).toHaveCount(3);
+});
+
+test('a stale forecast hour animates nothing', async ({ gotoApp, page }) => {
+  await gotoApp('signedIn');
+  await render(page, { live: null });
+  await page.evaluate(() => {
+    chipBestCache['51.3627,3.3062|'] = { days10: [], hrs: { utc: 0, h: [{ t: '2020-01-01T10', kn: 30, dir: 250 }] } };
+    (document.querySelector('.fav-card') as any)._forecastWind();
+  });
+  const card = page.locator('.fav-card').first();
+  await expect(card.locator('.fav-card-live')).toContainText('No live reading');
   await expect(card.locator('.fav-turb')).toHaveCount(0);
 });

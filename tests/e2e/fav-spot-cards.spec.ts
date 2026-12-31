@@ -48,7 +48,7 @@ test('the four lines appear in order, each led by its own icon', async ({ gotoAp
   await expect(lines.nth(0)).toContainText('Riverwoods Beachclub');
   await expect(lines.nth(1)).toContainText('Knokke-Heist');
   await expect(lines.nth(2)).toContainText('3 good days');
-  await expect(lines.nth(3)).toContainText('27 kn 256°');
+  await expect(lines.nth(3)).toContainText('27 kn → 256°');
 
   // every line leads with a non-empty icon
   const icons = await card.locator('.fav-card-ico').allTextContents();
@@ -61,7 +61,7 @@ test('a calm spot still shows its reading, dimmed rather than absent', async ({ 
   await renderFavs(page, { live: { speedKn: 11, dirDeg: 240 } });   // under 15kn
 
   const live = page.locator('.fav-card .fav-card-live');
-  await expect(live).toContainText('11 kn 240°');
+  await expect(live).toContainText('11 kn ↗ 240°');
   await expect(live).not.toHaveClass(/is-firing/);
 });
 
@@ -79,7 +79,9 @@ test('a spot with no mast in range says so, rather than sitting blank', async ({
   await renderFavs(page, { live: null });
 
   const live = page.locator('.fav-card .fav-card-live');
-  await expect(live).toContainText('No live reading');
+  // The forecast for this hour when the spot has one, else a plain statement.
+  await expect(live).toContainText(/No live reading|forecast/);
+  await expect(live.locator('.fav-live-badge')).toBeHidden();
   await expect(live).not.toHaveClass(/is-firing/);
 });
 
