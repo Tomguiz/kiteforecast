@@ -338,3 +338,25 @@ test('the turbine slows as the wind drops and speeds up as it rises, without a r
   await read(null);   // no reading and no forecast: no turbine
   await expect(card.locator('.fav-turb')).toHaveCount(0);
 });
+
+test('the card shows the animated weather sign of the current hour', async ({ gotoApp, page }) => {
+  await gotoApp('signedIn');
+  await render(page);   // live reading: 17 kn
+  const card = page.locator('.fav-card').first();
+  await expect(card.locator('.fav-wx')).toHaveCount(0);   // no forecast rows yet
+
+  const seedCode = (code: number | null) => page.evaluate((code: any) => {
+    const t = new Date().toISOString().slice(0, 13);
+    chipBestCache['51.3627,3.3062|'] = { days10: [], hrs: { utc: 0, h: [{ t, kn: 12, dir: 250, code }] } };
+    favRefreshWind();
+  }, code);
+
+  await seedCode(61);   // rain
+  await expect(card.locator('.fav-wx .wxa')).toHaveAttribute('data-wx', 'rain');
+  await expect(card.locator('.fav-card-live')).toContainText('17 kn');   // the live number is untouched
+  await seedCode(0);    // clear sky: the sign follows the hour
+  await expect(card.locator('.fav-wx .wxa')).toHaveAttribute('data-wx', 'sun');
+  await expect(card.locator('.fav-wx')).toHaveCount(1);
+  await seedCode(null);
+  await expect(card.locator('.fav-wx')).toHaveCount(0);
+});
