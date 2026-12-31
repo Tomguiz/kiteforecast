@@ -4658,7 +4658,10 @@ function renderGoodDaysSection(){
       // the number the rating is built on: the best hours' average
       const dKn=Math.round(dStats.bestKn);
       kn.style.color=speedColor(dKn);
-      kn.textContent=`\uD83D\uDCA8 ${dKn} kn${d.dir?` \u00b7 ${d.dir}`:''}`;
+      // the arrow shows where the wind blows TO, like the Dir row of the hourly
+      // table; d.dir is a compass point, so an unknown one just drops the arrow
+      const dArrow=ARROWS8[DIRS8.indexOf(d.dir)]||'';
+      kn.textContent=`\uD83D\uDCA8 ${dKn} kn${d.dir?` \u00b7 ${dArrow?dArrow+' ':''}${d.dir}`:''}`;
       c.appendChild(kn);
 
       if(d.startHr!==null&&d.startHr!==undefined){
