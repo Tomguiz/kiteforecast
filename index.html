@@ -4899,7 +4899,7 @@ function renderHintChips(){
         const now=_fxNow(chipBestForSpot(f.lat,f.lon));
         if(!now) return;
         card.dataset.fxWind='1';
-        const deg=now.dir==null?'':` ${Math.round(now.dir)}\u00b0`;
+        const deg=now.dir==null?'':` ${dirArrow(now.dir)} ${Math.round(now.dir)}\u00b0`;
         l4txt.textContent=`${now.kn} kn${deg} \u00b7 forecast`;
         l4.title='No wind mast near this spot. Forecast for the current hour.';
         showWind(now.kn);
@@ -4909,7 +4909,7 @@ function renderHintChips(){
       _rwsNearest(f.lat,f.lon).then(live=>{
         if(!live){ _liveMissing(); return; }
         l4badge.style.display='inline-flex';
-        const deg=live.dirDeg==null?'':` ${Math.round(live.dirDeg)}\u00b0`;
+        const deg=live.dirDeg==null?'':` ${dirArrow(live.dirDeg)} ${Math.round(live.dirDeg)}\u00b0`;
         l4txt.textContent=`${live.speedKn} kn${deg}`;
         l4.title=`Measured now at ${live.stationName} \u00b7 ${live.distanceKm.toFixed(1)} km away`;
         showWind(live.speedKn);

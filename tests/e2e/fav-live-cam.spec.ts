@@ -49,7 +49,7 @@ test('the reading is labelled LIVE, not left to the icon', async ({ gotoApp, pag
   const line = page.locator('.fav-card .fav-card-live').first();
   await expect(line.locator('.fav-live-badge')).toBeVisible();
   await expect(line.locator('.fav-live-badge')).toContainText('LIVE');
-  await expect(line).toContainText('17 kn 61°');
+  await expect(line).toContainText('17 kn ↙ 61°');
 });
 
 test('the LIVE pill carries the app’s live pulse, not a bare word', async ({ gotoApp, page }) => {
@@ -281,7 +281,7 @@ test('a spot with no mast shows the forecast wind for this hour, labelled as for
     (document.querySelector('.fav-card') as any)._forecastWind();
   });
 
-  await expect(line).toContainText('26 kn 250° · forecast');
+  await expect(line).toContainText('26 kn → 250° · forecast');
   await expect(line.locator('.fav-live-badge')).toBeHidden();
   await expect(card).toHaveClass(/is-windy-2/);
   await expect(card.locator('.fav-turb')).toHaveCount(1);
