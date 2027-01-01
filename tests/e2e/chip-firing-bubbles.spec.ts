@@ -180,3 +180,33 @@ test('still stays quiet once the wind is genuinely off the spot', async ({ gotoA
   await expect(page.locator(LIVE)).toContainText('26 kn ↖ 135°');
   await expect(page.locator(LIVE)).not.toHaveClass(/is-firing/);
 });
+
+test('your own photo leads the list when you go there today', async ({ gotoApp, page }) => {
+  await gotoApp('signedIn');
+  const PX = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+  await seedChip(page, { live: null, friends: ['Marie'] });
+  await expect(page.locator('.chip-me')).toHaveCount(0);   // not going: no chip for you
+
+  await page.evaluate((PX: string) => {
+    // @ts-expect-error app global
+    const p = loadProfile(); p.avatar_url = PX; saveProfile(p);
+    // @ts-expect-error app global — script-scope let, not a window property
+    _todayMineCache = new Set(['Riverwoods Beachclub']);
+    // @ts-expect-error app global
+    renderHintChips();
+  }, PX);
+  const chips = page.locator('.fav-card .chip-friend');
+  await expect(chips).toHaveCount(2);
+  await expect(chips.nth(0)).toHaveClass(/chip-me/);       // you come first
+  await expect(chips.nth(0)).toHaveAttribute('aria-label', 'You are going today');
+  await expect(chips.nth(0).locator('img')).toHaveAttribute('src', PX);
+
+  // No photo on the profile: a drawn face, never an empty ring.
+  await page.evaluate(() => {
+    // @ts-expect-error app global
+    const p = loadProfile(); delete p.avatar_url; saveProfile(p);
+    // @ts-expect-error app global
+    renderHintChips();
+  });
+  await expect(page.locator('.chip-me svg')).toHaveCount(1);
+});
