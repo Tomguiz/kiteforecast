@@ -773,7 +773,7 @@
     .gd-rating { font-size:.63rem; font-weight:700; padding:1px 6px; border-radius:99px; margin-top:1px; }
     .gd-empty { font-size:.7rem; color:var(--tdim); text-align:left; }
     .fav-card { position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:2px;
-      flex:1 1 232px; max-width:300px; text-align:left; padding:10px 30px 10px 12px;
+      flex:1 1 248px; max-width:330px; text-align:left; padding:10px 30px 10px 12px;
       border:1px solid rgba(251,191,36,.35); border-radius:14px; background:rgba(251,191,36,.06);
       color:#fbbf24; cursor:pointer; transition:border-color .2s,background .2s; }
     .fav-card:hover { border-color:#fbbf24; background:rgba(251,191,36,.13); }
@@ -784,7 +784,12 @@
     .fav-card-txt { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .fav-card-name .fav-card-txt { font-weight:700; }
     .fav-card-loc { font-size:.72rem; color:var(--tdim); }
-    .fav-card-live { font-size:.72rem; color:var(--tdim); }
+    /* The live line is the one a rider reads, so it is never cut: its text keeps
+       its full width, the line runs into the card's right padding (the close
+       cross sits on the first line, not here), and on a narrow card the trend
+       and the webcam button drop to a second line. */
+    .fav-card-live { font-size:.72rem; color:var(--tdim); flex-wrap:wrap; row-gap:3px; width:calc(100% + 20px); margin-right:-20px; }
+    .fav-card-live .fav-card-txt { overflow:visible; text-overflow:clip; flex:0 0 auto; }
     /* Strong wind measured now (over 24 kn): streaks blow across the card, so
        the spot that is going off catches the eye before any number is read. */
     .fav-wind { position:absolute; inset:0; z-index:-1; overflow:hidden; border-radius:inherit; pointer-events:none; }
@@ -809,7 +814,7 @@
       100% { transform:translate(calc(var(--fw-w,300px) + 20px),2px); opacity:0; } }
     /* A small wind turbine above the webcam button: it turns at the speed of
        the live reading, so the card shows the wind even below the gust levels. */
-    .fav-turb { position:absolute; right:30px; bottom:46px; width:22px; height:31px; pointer-events:none; color:#94a3b8; }
+    .fav-turb { position:absolute; right:30px; top:18px; width:22px; height:31px; pointer-events:none; color:#94a3b8; }
     .fav-turb::before { content:''; position:absolute; left:10px; top:11px; width:2px; height:20px; border-radius:1px; background:currentColor; opacity:.7; }
     .fav-turb svg { position:absolute; left:0; top:0; width:22px; height:22px; animation:fav-turb var(--ft-d,2s) linear infinite; }
     .fav-turb path, .fav-turb circle { fill:currentColor; }
@@ -844,7 +849,7 @@
     .fav-card > .tds-fx.snow s { animation-name:fav-snow; }
     @keyframes fav-rain { to { transform:translateY(190px); } }
     @keyframes fav-snow { 0% { transform:translate(0,0); } 50% { transform:translate(5px,90px); } 100% { transform:translate(-3px,180px); } }
-    .fav-wx { position:absolute; right:64px; bottom:52px; font-size:13px; line-height:1; pointer-events:none; }
+    .fav-wx { position:absolute; right:64px; top:30px; font-size:13px; line-height:1; pointer-events:none; }
     .fav-turb.is-still { opacity:.55; }
     .fav-card.is-windy-1 .fav-turb { color:#fde68a; }
     .fav-card.is-windy-2 .fav-turb { color:#fbbf24; }
