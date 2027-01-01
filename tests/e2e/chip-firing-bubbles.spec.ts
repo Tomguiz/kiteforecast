@@ -82,8 +82,16 @@ test('shows one initial bubble per friend going today', async ({ gotoApp, page }
   await seedChip(page, { live: null, friends: ['James', 'Marie'] });
 
   await expect(page.locator('.chip-friend')).toHaveCount(2);
-  await expect(page.locator('.chip-friend').nth(0)).toHaveText('J');
-  await expect(page.locator('.chip-friend').nth(1)).toHaveText('M');
+  await expect(page.locator('.chip-friend').nth(0)).toHaveAttribute('data-initial', 'J');
+  await expect(page.locator('.chip-friend').nth(1)).toHaveAttribute('data-initial', 'M');
+  // Each friend is drawn as a face, and named for a screen reader: a bare
+  // letter read as a label, not as a person who is going.
+  await expect(page.locator('.chip-friend svg')).toHaveCount(2);
+  await expect(page.locator('.chip-friend').nth(0)).toHaveAttribute('aria-label', 'James is going today');
+  await expect(page.locator('.chip-friend').nth(0)).toHaveText('');
+  // Two friends on one card never wear the same helmet colour.
+  const helmets = await page.locator('.chip-friend svg path').evaluateAll(ps => ps.filter((_, i) => i % 2 === 0).map(p => p.getAttribute('fill')));
+  expect(new Set(helmets).size).toBe(2);
 });
 
 test('friend bubbles appear regardless of wind', async ({ gotoApp, page }) => {
@@ -93,7 +101,7 @@ test('friend bubbles appear regardless of wind', async ({ gotoApp, page }) => {
 
   await expect(page.locator(LIVE)).toContainText('6 kn → 270°');
   await expect(page.locator(LIVE)).not.toHaveClass(/is-firing/);
-  await expect(page.locator('.chip-friend')).toHaveText('V');
+  await expect(page.locator('.chip-friend')).toHaveAttribute('data-initial', 'V');
 });
 
 test('shows both signals together when both are true', async ({ gotoApp, page }) => {
@@ -102,7 +110,7 @@ test('shows both signals together when both are true', async ({ gotoApp, page })
 
   await expect(page.locator(LIVE)).toHaveClass(/is-firing/);
   await expect(page.locator(LIVE)).toContainText('24 kn ↘ 300°');
-  await expect(page.locator('.chip-friend')).toHaveText('C');
+  await expect(page.locator('.chip-friend')).toHaveAttribute('data-initial', 'C');
 });
 
 test('no friend bubbles when nobody is going', async ({ gotoApp, page }) => {

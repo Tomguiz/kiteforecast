@@ -91,8 +91,8 @@ test('friends going today ride on the live line, wind or no wind', async ({ goto
 
   const bubbles = page.locator('.fav-card .fav-card-live .chip-friend');
   await expect(bubbles).toHaveCount(2);
-  await expect(bubbles.nth(0)).toHaveText('G');
-  await expect(bubbles.nth(1)).toHaveText('D');
+  await expect(bubbles.nth(0)).toHaveAttribute('data-initial', 'G');
+  await expect(bubbles.nth(1)).toHaveAttribute('data-initial', 'D');
 });
 
 test('the card opens the spot, and the ✕ removes it without opening', async ({ gotoApp, page }) => {
