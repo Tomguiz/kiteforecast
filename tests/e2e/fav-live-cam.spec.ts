@@ -49,7 +49,8 @@ test('the reading is labelled LIVE, not left to the icon', async ({ gotoApp, pag
   const line = page.locator('.fav-card .fav-card-live').first();
   await expect(line.locator('.fav-live-badge')).toBeVisible();
   await expect(line.locator('.fav-live-badge')).toContainText('LIVE');
-  await expect(line).toContainText('17 kn ↙ 61°');
+  // The measured gust rides with the mean: 17 kn, gusts 21.
+  await expect(line).toContainText('17 kn G21 ↙ 61°');
 });
 
 test('the LIVE pill carries the app’s live pulse, not a bare word', async ({ gotoApp, page }) => {
@@ -212,13 +213,13 @@ test('adding a favourite picks up its webcam without a reload', async ({ gotoApp
   expect(await page.evaluate(() => (window as any)._after)).toHaveProperty('Sycod', 'https://www.sycod.be/nl/meteo');
 });
 
-test('the card shows three wind strengths: over 20, over 24 and over 29 kn', async ({ gotoApp, page }) => {
+test('the card shows five wind strengths: over 15, 20, 24, 29 and 34 kn', async ({ gotoApp, page }) => {
   await gotoApp('signedIn');
   const live = (kn: number) => ({ speedKn: kn, dirDeg: 235, gustKn: kn + 4, stationName: 'Cadzand wind', distanceKm: 5.4, ageMin: 3, viewerUrl: 'x' });
   const card = page.locator('.fav-card').first();
 
   // [measured knots, level, streaks]
-  for (const [kn, level, streaks] of [[20, 0, 0], [21, 1, 2], [24, 1, 2], [25, 2, 3], [29, 2, 3], [30, 3, 5]]) {
+  for (const [kn, level, streaks] of [[15, 0, 0], [16, 1, 1], [20, 1, 1], [21, 2, 2], [24, 2, 2], [25, 3, 3], [29, 3, 3], [30, 4, 5], [34, 4, 5], [35, 5, 6]]) {
     await render(page, { live: live(kn) });
     await expect(card.locator('.fav-wind s'), `${kn} kn`).toHaveCount(streaks);
     if (level) await expect(card, `${kn} kn`).toHaveClass(new RegExp(`is-windy-${level}(\\s|$)`));
@@ -226,15 +227,19 @@ test('the card shows three wind strengths: over 20, over 24 and over 29 kn', asy
   }
 
   // A gust is the curled wind symbol, not a straight line.
-  await expect(card.locator('.fav-wind s svg path')).toHaveCount(5 * 3);
+  await expect(card.locator('.fav-wind s svg path')).toHaveCount(6 * 3);
 
   // Stronger wind runs faster, and only the top level pulses the card itself.
   const dur = async () => parseFloat(await card.locator('.fav-wind s').first().evaluate(e => getComputedStyle(e).animationDuration));
   await render(page, { live: live(22) }); const d1 = await dur();
   expect(await card.evaluate(e => getComputedStyle(e).animationName)).toBe('none');
   await render(page, { live: live(26) }); const d2 = await dur();
+  expect(await card.evaluate(e => getComputedStyle(e).animationName)).toBe('none');
   await render(page, { live: live(32) }); const d3 = await dur();
-  expect(d1).toBeGreaterThan(d2); expect(d2).toBeGreaterThan(d3);
+  expect(await card.evaluate(e => getComputedStyle(e).animationName)).toBe('fav-gale');
+  await render(page, { live: live(17) }); const d0 = await dur();
+  await render(page, { live: live(38) }); const d4 = await dur();
+  expect(d0).toBeGreaterThan(d1); expect(d1).toBeGreaterThan(d2); expect(d2).toBeGreaterThan(d3); expect(d3).toBeGreaterThan(d4);
   expect(await card.evaluate(e => getComputedStyle(e).animationName)).toBe('fav-gale');
 });
 
@@ -288,7 +293,9 @@ test('a spot with no mast shows the forecast wind for this hour, labelled as for
 
   await expect(line).toContainText('26 kn → 250° · forecast');
   await expect(line.locator('.fav-live-badge')).toBeHidden();
-  await expect(card).toHaveClass(/is-windy-2/);
+  await expect(card).toHaveClass(/is-windy-3/);
+  // Every later hour is 4 kn in this fixture, so the card says the wind drops.
+  await expect(line.locator('.fav-trend')).toHaveText(/^▼ 4 kn \d{1,2}h$/);
   await expect(card.locator('.fav-turb')).toHaveCount(1);
   await expect(card.locator('.fav-wind s')).toHaveCount(3);
 });
@@ -329,7 +336,7 @@ test('the turbine slows as the wind drops and speeds up as it rises, without a r
   await expect(card).not.toHaveClass(/is-windy/);
   await expect(card.locator('.fav-wind')).toHaveCount(0);
   await read(31);
-  await expect(card).toHaveClass(/is-windy-3/);
+  await expect(card).toHaveClass(/is-windy-4/);
   expect(await dur()).toBeLessThan(seen[0] + 0.01);
   await expect(card.locator('.fav-turb')).toHaveCount(1);   // never duplicated
 
@@ -436,4 +443,40 @@ test('the kept forecast hours know day from night', async ({ gotoApp, page }) =>
   expect(flags['08']).toBe(1);
   expect(flags['17']).toBe(1);
   expect(flags['18']).toBe(0);
+});
+
+test('the card says where the wind is heading in the next three hours', async ({ gotoApp, page }) => {
+  await gotoApp('signedIn');
+  const live = { speedKn: 18, dirDeg: 235, gustKn: 18, stationName: 'Cadzand wind', distanceKm: 5.4, ageMin: 3, viewerUrl: 'x' };
+  await render(page, { live });
+  const card = page.locator('.fav-card').first();
+  const line = card.locator('.fav-card-live');
+  const trend = line.locator('.fav-trend');
+  // A gust equal to the mean adds nothing to the line.
+  await expect(line).toContainText('18 kn ↗ 235°');
+  await expect(trend).toBeHidden();
+
+  // [forecast m/s for now, +1h, +2h, +3h, +4h] -> expected trend text (or none)
+  const cases: [number[], string | null][] = [
+    [[9, 10, 14, 11, 20], '▲ 27 kn'],   // 17 -> 27 kn at +2h; +4h is outside the window
+    [[9, 10, 10.5, 9.5, 20], null],      // moves by 3 kn at most: nothing said
+    [[12, 10, 6, 8, 2], '▼ 12 kn'],     // 23 -> 12 kn at +2h
+  ];
+  for (const [ms, want] of cases) {
+    await page.evaluate((ms: number[]) => {
+      const wx = { utc_offset_seconds: 3600, hourly: { time: [] as string[], windspeed_10m: [] as number[], winddirection_10m: [] as number[] } };
+      const base = Date.now() + 3600 * 1000;
+      for (let i = 0; i < 50; i++) {
+        wx.hourly.time.push(new Date(base + i * 3600 * 1000).toISOString().slice(0, 13) + ':00');
+        wx.hourly.windspeed_10m.push(ms[i] ?? ms[ms.length - 1]);
+        wx.hourly.winddirection_10m.push(250);
+      }
+      chipBestCache['51.3627,3.3062|'] = { days10: [], hrs: _fxHours(wx) };
+      (document.querySelector('.fav-card') as any)._forecastWind();
+    }, ms);
+    if (want) {
+      await expect(trend).toHaveText(new RegExp('^' + want + ' \\d{1,2}h$'));
+      if (want.startsWith('▲')) await expect(trend).toHaveClass(/is-up/); else await expect(trend).not.toHaveClass(/is-up/);
+    } else await expect(trend).toBeHidden();
+  }
 });
