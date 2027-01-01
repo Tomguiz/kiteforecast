@@ -711,7 +711,10 @@
     /* One bubble per friend confirmed for today - initial only. Separate from
        the firing bubble on purpose: a friend going is worth surfacing whatever
        the wind is doing, and the wind is worth surfacing with nobody going. */
-    .chip-friend { display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border-radius:50%; margin-left:3px; font-size:.58rem; font-weight:800; line-height:1; background:rgba(56,189,248,.22); color:#7dd3fc; border:1px solid rgba(56,189,248,.45); flex-shrink:0; }
+    /* A friend going today is drawn as a small rider's face, not a bare letter:
+       a lone "M" read as a size or a label, not as a person on the water. */
+    .chip-friend { display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:50%; margin-left:3px; line-height:0; overflow:hidden; border:1px solid rgba(255,255,255,.4); flex-shrink:0; }
+    .chip-friend svg { display:block; width:100%; height:100%; }
     .chip-days.cd-good    { background:rgba(34,197,94,.15);  color:#4ade80; }
     .chip-days.cd-ok      { background:rgba(34,197,94,.15);  color:#4ade80; }
     .chip-days.cd-none    { background:rgba(148,163,184,.1); color:var(--tdim); }
@@ -4707,6 +4710,19 @@ const _chipQueue={running:0,max:3,queue:[]};
 // friends', so this is inherently "friends" without picking a policy here. Own
 // rows are dropped: the bubble answers "who else is going", not "am I going".
 let _todayAttendCache=null, _todayAttendTs=0;
+// The face of a friend who is going: a head under a helmet. The helmet colour is
+// derived from the nickname, so the same friend keeps the same colour and two
+// friends on one card can be told apart. No user text reaches the markup.
+const FRIEND_HELMETS=['#38bdf8','#fb923c','#34d399','#f472b6','#a78bfa','#facc15'];
+function friendFaceSVG(nick,used){
+  let h=0; for(const c of String(nick)) h=(h*31+c.charCodeAt(0))>>>0;
+  // `used` holds the colours already on this card: two friends whose names
+  // hash alike would otherwise look like the same person twice.
+  let i=h%FRIEND_HELMETS.length;
+  if(used){ for(let n=0;n<FRIEND_HELMETS.length&&used.has(i);n++) i=(i+1)%FRIEND_HELMETS.length; used.add(i); }
+  const col=FRIEND_HELMETS[i];
+  return `<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#fcd9b6"/><path d="M0 9.4a10 10 0 0 1 20 0z" fill="${col}"/><circle cx="6.9" cy="12" r="1.2" fill="#1f2937"/><circle cx="13.1" cy="12" r="1.2" fill="#1f2937"/><path d="M6.6 15q3.4 2.6 6.8 0" fill="none" stroke="#1f2937" stroke-width="1.3" stroke-linecap="round"/></svg>`;
+}
 async function _friendsGoingToday(){
   if(_todayAttendCache&&Date.now()-_todayAttendTs<60000) return _todayAttendCache;
   const sb=getSb(); const me=loadProfile().email;
@@ -5075,10 +5091,14 @@ function renderHintChips(){
       // Friends sit on the live line: independent of wind, so a mate going is
       // worth seeing on a calm day too.
       _friendsGoingToday().then(map=>{
+        const usedHelmets=new Set();
         for(const nick of (map[f.name]||[])){
           const b=document.createElement('span');
           b.className='chip-friend';
-          b.textContent=(String(nick).trim()[0]||'?').toUpperCase();
+          b.dataset.initial=(String(nick).trim()[0]||'?').toUpperCase();
+          b.innerHTML=friendFaceSVG(nick,usedHelmets);
+          b.setAttribute('role','img');
+          b.setAttribute('aria-label',nick+' is going today');
           b.title=nick+' is going today';
           l4.appendChild(b);
         }
