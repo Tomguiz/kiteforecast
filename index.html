@@ -851,6 +851,7 @@
     .fav-card.is-windy-5 { --fw-col:rgba(192,132,252,.95); --fw-speed:.38; border-color:#c084fc; }
     .fav-card.is-windy-4 .fav-wind path, .fav-card.is-windy-5 .fav-wind path { stroke-width:2.8; }
     @media (prefers-reduced-motion:reduce) { .fav-wind s, .fav-turb svg { animation:none; } }
+    .fav-dir.is-off { color:#f87171; font-weight:700; }
     .fav-trend { margin-left:5px; white-space:nowrap; color:var(--tdim); font-weight:600; }
     .fav-trend:empty { display:none; }
     .fav-trend.is-up { color:#4ade80; }
@@ -2583,6 +2584,18 @@ const FAV_GUST_SVG='<svg viewBox="0 0 64 26"><path d="M2 9H40a6 6 0 1 0-6-6"/><p
 // Mirrored in supabase/functions/_shared/rideability.ts — the app and the
 // emails must answer this question identically or they contradict each other.
 const WIND_DIR_TOLERANCE_DEG = 20;
+// Does this wind direction suit the spot? Unknown direction or a spot with no
+// listed directions: yes, nothing is claimed.
+function _dirSuitsSpot(dirDeg,spotDirs){
+  if(dirDeg===null||dirDeg===undefined||!spotDirs||!spotDirs.length) return true;
+  return spotDirs.some(sd=>angleDiff(dirDeg,sd)<=WIND_DIR_TOLERANCE_DEG);
+}
+// The direction part of a card's wind line. A direction the spot does not work
+// in is written in red with a cross: " \u2190 107\u00b0 \u2715". Numbers only, safe as HTML.
+function favDirHTML(dirDeg,ok){
+  if(dirDeg===null||dirDeg===undefined) return '';
+  return `<span class="fav-dir${ok?'':' is-off'}"> ${dirArrow(dirDeg)} ${Math.round(dirDeg)}\u00b0${ok?'':' \u2715'}</span>`;
+}
 function _rwsIsFiringNow(speedKn,dirDeg,spotDirs){
   if(dirDeg===null||dirDeg===undefined) return false;
   if(speedKn<FIRING_MIN_KN) return false;
@@ -4958,7 +4971,11 @@ function renderHintChips(){
       // Turbine + gusts for a wind speed, whichever source it comes from.
       // Safe to call again with a new speed: the turbine changes pace and the
       // gust level is rebuilt only when it changes.
-      const showWind=kn=>{
+      // `off` = the wind does not come from a direction the spot works in: the
+      // turbine still turns at the wind's pace, but grey, with no gusts and no
+      // level colour - the card must not look like a session is on.
+      const showWind=(kn,off)=>{
+        card.classList.toggle('is-offdir',!!off&&kn!=null);
         let tb=card.querySelector('.fav-turb');
         if(kn==null){ if(tb) tb.remove(); }
         else{
@@ -4970,7 +4987,7 @@ function renderHintChips(){
           tb.classList.toggle('is-still',still);
           if(!still) tb.style.setProperty('--ft-d',favTurbSeconds(kn).toFixed(2)+'s');
         }
-        const windy=FAV_WINDY_KN.filter(k=>(kn||0)>k).length;
+        const windy=off?0:FAV_WINDY_KN.filter(k=>(kn||0)>k).length;
         if(String(windy)===card.dataset.windy) return;
         card.dataset.windy=String(windy);
         card.classList.remove(...FAV_WINDY_CLASSES);
@@ -5024,10 +5041,10 @@ function renderHintChips(){
         _showTrend(!_noLive||!!now);
         if(!_noLive) return;
         if(!now){ l4txt.textContent='No live reading'; l4.title=''; showWind(null); return; }
-        const deg=now.dir==null?'':` ${dirArrow(now.dir)} ${Math.round(now.dir)}\u00b0`;
-        l4txt.textContent=`${now.kn} kn${deg} \u00b7 forecast`;
-        l4.title='No wind mast near this spot. Forecast for the current hour.';
-        showWind(now.kn);
+        const ok=_dirSuitsSpot(now.dir,_liveDirs);
+        l4txt.innerHTML=`${now.kn} kn${favDirHTML(now.dir,ok)} \u00b7 forecast`;
+        l4.title='No wind mast near this spot. Forecast for the current hour.'+(ok?'':' The wind does not come from a direction this spot works in.');
+        showWind(now.kn,!ok);
       };
       const _liveMissing=()=>{
         _noLive=true; l4badge.style.display='none';
@@ -5041,12 +5058,12 @@ function renderHintChips(){
         if(!live){ _liveMissing(); return; }
         _noLive=false;
         l4badge.style.display='inline-flex';
-        const deg=live.dirDeg==null?'':` ${dirArrow(live.dirDeg)} ${Math.round(live.dirDeg)}\u00b0`;
+        const ok=_dirSuitsSpot(live.dirDeg,_liveDirs);
         // The measured gust, when the mast gives one above the mean: "25 kn G32".
         const gust=live.gustKn!=null&&live.gustKn>live.speedKn?` G${live.gustKn}`:'';
-        l4txt.textContent=`${live.speedKn} kn${gust}${deg}`;
-        l4.title=`Measured now at ${live.stationName} \u00b7 ${live.distanceKm.toFixed(1)} km away`+(gust?` \u00b7 gusts ${live.gustKn} kn`:'');
-        showWind(live.speedKn);
+        l4txt.innerHTML=`${live.speedKn} kn${gust}${favDirHTML(live.dirDeg,ok)}`;
+        l4.title=`Measured now at ${live.stationName} \u00b7 ${live.distanceKm.toFixed(1)} km away`+(gust?` \u00b7 gusts ${live.gustKn} kn`:'')+(ok?'':' \u00b7 not a direction this spot works in');
+        showWind(live.speedKn,!ok);
         _showWx(_fxNow(chipBestForSpot(f.lat,f.lon)));
         _showTrend(true);
         const firing=_rwsIsFiringNow(live.speedKn,live.dirDeg,_liveDirs);
