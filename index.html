@@ -8181,10 +8181,22 @@ async function renderMyContributions(){
   el.innerHTML='<div class="stats-empty">Loading…</div>';
   const email=loadProfile().email||_authSession.user.email;
   const sb=getSb(); if(!sb) return;
-  const [{data:suggestions},{data:spotRequests}]=await Promise.all([
+  // The points and the premium date are read from the server every time this
+  // page opens. The local profile is only refreshed at sign-in, so a reward
+  // granted since then (a request approved yesterday) was missing from the total.
+  const [{data:suggestions},{data:spotRequests},{data:fresh}]=await Promise.all([
     sb.from('spot_update_suggestions').select('id,spot_name,suggested_dirs,tip,reviewed,approved,created_at').eq('email',email).order('created_at',{ascending:false}),
     sb.from('spot_suggestions').select('id,suggested_name,reviewed,approved,created_at').eq('submitted_by',email).order('created_at',{ascending:false}),
+    sb.from('profiles').select('contribution_points,premium_until,is_premium').eq('email',email).single(),
   ]);
+  if(fresh){
+    const p=loadProfile();
+    p.contributionPoints=fresh.contribution_points||0;
+    p.premiumUntil=fresh.premium_until||null;
+    p.isPremium=!!fresh.is_premium;
+    saveProfile(p);
+    updatePremiumUI();
+  }
 
   const deduped=Object.values((suggestions||[]).reduce((acc,s)=>{
     if(!acc[s.spot_name]||new Date(s.created_at)>new Date(acc[s.spot_name].created_at)) acc[s.spot_name]=s;
@@ -8197,9 +8209,17 @@ async function renderMyContributions(){
   const premiumUntil=loadProfile().premiumUntil;
   const premiumEarned=Math.floor(pts/5);
   const nextReward=5-(pts%5)||5;
+  // What the free months mean for THIS account: a lifetime account has no end
+  // date, a running one shows its exact last day, an ended one says so.
+  const untilDate=premiumUntil?new Date(premiumUntil):null;
+  const untilTxt=untilDate?untilDate.toLocaleDateString('en',{day:'numeric',month:'short',year:'numeric'}):'';
+  const premiumNote=loadProfile().isPremium?' \u00b7 Lifetime premium'
+    :!untilDate?''
+    :untilDate>new Date()?` \u00b7 Premium until ${untilTxt}`
+    :` \u00b7 Premium ended ${untilTxt}`;
 
   const pointsBar=premiumEarned>0
-    ?`<div style="font-size:.75rem;color:#34d399;margin-bottom:16px;">🎁 ${premiumEarned} free month${premiumEarned>1?'s':''} earned${premiumUntil?` · Premium until ${new Date(premiumUntil).toLocaleDateString('en',{month:'short',year:'numeric'})}`:''}</div>`
+    ?`<div style="font-size:.75rem;color:#34d399;margin-bottom:16px;">🎁 ${premiumEarned} free month${premiumEarned>1?'s':''} earned<span id="ppContribPremiumNote">${premiumNote}</span></div>`
     :`<div style="font-size:.75rem;color:var(--tdim);margin-bottom:16px;">${nextReward} more point${nextReward>1?'s':''} → 1 free month of premium</div>`;
 
   const rows=deduped.map(s=>{
@@ -8238,7 +8258,7 @@ async function renderMyContributions(){
   el.innerHTML=`
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
       <div class="stats-section-title" style="margin-bottom:0">My contributions</div>
-      <div style="font-size:.8rem;font-weight:700;color:#38bdf8;">⚡ ${pts} pt${pts!==1?'s':''}</div>
+      <div id="ppContribPts" style="font-size:.8rem;font-weight:700;color:#38bdf8;">⚡ ${pts} pt${pts!==1?'s':''}</div>
     </div>
     ${pointsBar}
     ${reqRows?`<div class="stats-section-title" style="margin-bottom:8px;margin-top:4px">Spot requests</div><div>${reqRows}</div>`:''}
