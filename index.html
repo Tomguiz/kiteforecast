@@ -12827,7 +12827,15 @@ function shortlistCandidates(spots,home,opts){
     .map(s=>({...s,distanceKm:planDistanceKm(home.lat,home.lon,s.lat,s.lon)}))
     .filter(s=>s.distanceKm<=radiusKm)
     .sort((a,b)=>a.distanceKm-b.distanceKm);
+  // The rider's own spots go in first: spreading the list out must never be
+  // what drops the spot they actually ride. Range and style still apply.
+  const mine=new Set(opts.priority||[]);
   for(const s of inRange){
+    if(kept.length>=(opts.limit??MAX_CANDIDATES)) break;
+    if(mine.has(s.name)) kept.push(s);
+  }
+  for(const s of inRange){
+    if(mine.has(s.name)) continue;
     if(kept.length>=(opts.limit??MAX_CANDIDATES)) break;
     if(kept.some(k=>planDistanceKm(k.lat,k.lon,s.lat,s.lon)<opts.minSeparationKm)) continue;
     kept.push(s);
@@ -12965,7 +12973,8 @@ async function runPlanner(){
     await window._spotsReady;
     const cands=shortlistCandidates(
       SPOTS.map(s=>({name:s.name,loc:s.loc,lat:s.lat,lon:s.lon,dirs:s.dirs,waterType:s.waterType})),
-      home,{maxDriveMin:_planState.maxDriveMin,minSeparationKm:PLAN_MIN_SEPARATION_KM,waterType:_planState.waterType});
+      home,{maxDriveMin:_planState.maxDriveMin,minSeparationKm:PLAN_MIN_SEPARATION_KM,waterType:_planState.waterType,
+            priority:loadFavs().map(f=>f.name)});
     if(!cands.length){ out.innerHTML='<div style="font-size:.8rem;color:var(--tdim)">No spot within that drive.</div>'; return; }
 
     out.innerHTML=`<div style="font-size:.78rem;color:var(--tdim)">Driving times for ${cands.length} spots…</div>`;

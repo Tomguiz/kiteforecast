@@ -36,6 +36,27 @@ describe('shortlisting, which is what keeps the search affordable', () => {
     expect(KM_PER_DRIVE_HOUR).toBeGreaterThan(0)
   })
 
+  it("always keeps the rider's own spots, even beside a nearer one", () => {
+    // Riverwoods lost its place to Vlissingen, 20 km across the water and a
+    // little nearer home: the rider searched and their own spot was missing.
+    const vlissingen = spot('Vlissingen', 51.4511, 3.5509)
+    const riverwoods = spot('Riverwoods Beachclub', 51.3627, 3.3062)
+    const opts = { maxDriveMin: 180, minSeparationKm: 25 }
+    expect(shortlistCandidates([vlissingen, riverwoods], HOME, opts).map(s => s.name))
+      .toEqual(['Vlissingen'])
+    const got = shortlistCandidates([vlissingen, riverwoods], HOME,
+      { ...opts, priority: ['Riverwoods Beachclub'] })
+    expect(got.map(s => s.name)).toContain('Riverwoods Beachclub')
+    // the neighbour that would duplicate it gives way, so the budget holds
+    expect(got.map(s => s.name)).not.toContain('Vlissingen')
+  })
+
+  it('does not let a favourite out of range or off style back in', () => {
+    const got = shortlistCandidates([spot('miles away', 58, 12, 'Flat')], HOME,
+      { maxDriveMin: 60, minSeparationKm: 5, priority: ['miles away'] })
+    expect(got).toHaveLength(0)
+  })
+
   it('filters on spot style when one is asked for', () => {
     const got = shortlistCandidates(
       [spot('flat one', 51.3, 3.2, 'Flat'), spot('wavy one', 51.6, 3.4, 'Waves')],

@@ -28,7 +28,8 @@ export interface Candidate extends PlannerSpot { distanceKm: number; driveMin?: 
 export function shortlistCandidates(
   spots: PlannerSpot[],
   home: { lat: number; lon: number },
-  opts: { maxDriveMin: number; minSeparationKm: number; limit?: number; waterType?: string | null },
+  opts: { maxDriveMin: number; minSeparationKm: number; limit?: number; waterType?: string | null;
+          priority?: string[] | null },
 ): Candidate[] {
   const radiusKm = (opts.maxDriveMin / 60) * KM_PER_DRIVE_HOUR
   const style = opts.waterType?.toLowerCase()
@@ -39,7 +40,16 @@ export function shortlistCandidates(
     .map(s => ({ ...s, distanceKm: haversineKm(home.lat, home.lon, s.lat, s.lon) }))
     .filter(s => s.distanceKm <= radiusKm)
     .sort((a, b) => a.distanceKm - b.distanceKm)
+  // The rider's own spots go in first. Spreading the list out is there to
+  // avoid reading one stretch of coast twice; it must never be what drops the
+  // spot the rider actually rides. Range and style still apply to them.
+  const mine = new Set(opts.priority || [])
   for (const s of inRange) {
+    if (kept.length >= (opts.limit ?? MAX_CANDIDATES)) break
+    if (mine.has(s.name)) kept.push(s)
+  }
+  for (const s of inRange) {
+    if (mine.has(s.name)) continue
     if (kept.length >= (opts.limit ?? MAX_CANDIDATES)) break
     if (kept.some(k => haversineKm(k.lat, k.lon, s.lat, s.lon) < opts.minSeparationKm)) continue
     kept.push(s)
