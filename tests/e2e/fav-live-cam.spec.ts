@@ -219,7 +219,7 @@ test('the card shows five wind strengths: over 15, 20, 24, 29 and 34 kn', async 
   const card = page.locator('.fav-card').first();
 
   // [measured knots, level, streaks]
-  for (const [kn, level, streaks] of [[15, 0, 0], [16, 1, 1], [20, 1, 1], [21, 2, 2], [24, 2, 2], [25, 3, 3], [29, 3, 3], [30, 4, 5], [34, 4, 5], [35, 5, 6]]) {
+  for (const [kn, level, streaks] of [[15, 0, 0], [16, 1, 1], [20, 1, 1], [21, 2, 1], [24, 2, 1], [25, 3, 2], [29, 3, 2], [30, 4, 2], [34, 4, 2], [35, 5, 3]]) {
     await render(page, { live: live(kn) });
     await expect(card.locator('.fav-wind s'), `${kn} kn`).toHaveCount(streaks);
     if (level) await expect(card, `${kn} kn`).toHaveClass(new RegExp(`is-windy-${level}(\\s|$)`));
@@ -227,20 +227,20 @@ test('the card shows five wind strengths: over 15, 20, 24, 29 and 34 kn', async 
   }
 
   // A gust is the curled wind symbol, not a straight line.
-  await expect(card.locator('.fav-wind s svg path')).toHaveCount(6 * 3);
+  await expect(card.locator('.fav-wind s svg path')).toHaveCount(3 * 3);
 
-  // Stronger wind runs faster, and only the top level pulses the card itself.
+  // Stronger wind runs faster. The card itself never pulses: the border colour says the level.
   const dur = async () => parseFloat(await card.locator('.fav-wind s').first().evaluate(e => getComputedStyle(e).animationDuration));
   await render(page, { live: live(22) }); const d1 = await dur();
   expect(await card.evaluate(e => getComputedStyle(e).animationName)).toBe('none');
   await render(page, { live: live(26) }); const d2 = await dur();
   expect(await card.evaluate(e => getComputedStyle(e).animationName)).toBe('none');
   await render(page, { live: live(32) }); const d3 = await dur();
-  expect(await card.evaluate(e => getComputedStyle(e).animationName)).toBe('fav-gale');
+  expect(await card.evaluate(e => getComputedStyle(e).animationName)).toBe('none');
   await render(page, { live: live(17) }); const d0 = await dur();
   await render(page, { live: live(38) }); const d4 = await dur();
   expect(d0).toBeGreaterThan(d1); expect(d1).toBeGreaterThan(d2); expect(d2).toBeGreaterThan(d3); expect(d3).toBeGreaterThan(d4);
-  expect(await card.evaluate(e => getComputedStyle(e).animationName)).toBe('fav-gale');
+  expect(await card.evaluate(e => getComputedStyle(e).animationName)).toBe('none');
 });
 
 test('a wind turbine turns on the card, faster as the live reading rises', async ({ gotoApp, page }) => {
@@ -297,7 +297,7 @@ test('a spot with no mast shows the forecast wind for this hour, labelled as for
   // Every later hour is 4 kn in this fixture, so the card says the wind drops.
   await expect(line.locator('.fav-trend')).toHaveText(/^▼ 4 kn \d{1,2}h$/);
   await expect(card.locator('.fav-turb')).toHaveCount(1);
-  await expect(card.locator('.fav-wind s')).toHaveCount(3);
+  await expect(card.locator('.fav-wind s')).toHaveCount(2);
 });
 
 test('a stale forecast hour animates nothing', async ({ gotoApp, page }) => {
@@ -396,17 +396,17 @@ test('fine weather shows on the whole card: sun by day, clouds that drift', asyn
 
   await seed(2, 1);   // a few clouds: the sun stays, two clouds drift
   await expect(card.locator('.fav-sky.mix .fs-sun')).toHaveCount(1);
-  await expect(card.locator('.fav-sky.mix .fs-cloud')).toHaveCount(2);
+  await expect(card.locator('.fav-sky.mix .fs-cloud')).toHaveCount(1);
   expect(await card.locator('.fs-cloud').first().evaluate(e => getComputedStyle(e).animationName)).toBe('fs-drift');
 
   await seed(3, 1);   // overcast: clouds only
-  await expect(card.locator('.fav-sky.cloud .fs-cloud')).toHaveCount(3);
+  await expect(card.locator('.fav-sky.cloud .fs-cloud')).toHaveCount(2);
   await expect(card.locator('.fs-sun')).toHaveCount(0);
 
   await seed(0, 0);   // clear night: no sun
   await expect(card.locator('.fav-sky')).toHaveCount(0);
   await seed(2, 0);   // a few clouds at night: clouds, no sun
-  await expect(card.locator('.fs-cloud')).toHaveCount(2);
+  await expect(card.locator('.fs-cloud')).toHaveCount(1);
   await expect(card.locator('.fs-sun')).toHaveCount(0);
 
   await seed(61, 1);  // rain replaces the fine-weather sky
@@ -423,6 +423,12 @@ test('fine weather shows on the whole card: sun by day, clouds that drift', asyn
   await seed(2, 1);
   const [sl, sr] = await half('.fav-sky');
   expect(sl).toBeGreaterThan(0.4); expect(sr).toBeLessThan(0.02);
+  // The sun's rays stand still.
+  expect(await card.locator('.fs-sun').evaluate(e => getComputedStyle(e, '::before').animationName)).toBe('none');
+  // The gusts stay on the right half too, so they never cross the spot name.
+  await page.evaluate(() => { (window as any)._rwsNearest = async () => ({ speedKn: 32, dirDeg: 235, gustKn: 36, stationName: 'x', distanceKm: 1, ageMin: 1, viewerUrl: 'x' }); return (document.querySelector('.fav-card') as any)._refreshWind(); });
+  const [wl, wr] = await half('.fav-wind');
+  expect(wl).toBeGreaterThan(0.4); expect(wr).toBeLessThan(0.02);
 });
 
 test('the kept forecast hours know day from night', async ({ gotoApp, page }) => {

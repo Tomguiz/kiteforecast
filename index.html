@@ -811,9 +811,8 @@
     .fs-sun::before { content:''; position:absolute; inset:-30px; border-radius:50%;
       background:repeating-conic-gradient(rgba(253,224,71,.2) 0 7deg,transparent 7deg 30deg);
       -webkit-mask:radial-gradient(circle,transparent 30%,#000 34%,transparent 70%); mask:radial-gradient(circle,transparent 30%,#000 34%,transparent 70%);
-      animation:fs-rays 40s linear infinite; }
+      opacity:.45; }
     @keyframes fs-glow { 0%,100% { transform:scale(1); opacity:.85; } 50% { transform:scale(1.08); opacity:1; } }
-    @keyframes fs-rays { to { transform:rotate(360deg); } }
     .fs-cloud { position:absolute; left:0; top:14%; width:54px; height:16px; border-radius:16px; background:rgba(203,213,225,.2);
       animation:fs-drift 22s linear infinite; }
     .fs-cloud::before { content:''; position:absolute; left:12px; top:-9px; width:24px; height:22px; border-radius:50%; background:inherit; }
@@ -822,11 +821,13 @@
     .fs-cloud:nth-of-type(3) { top:76%; scale:1.2; animation-duration:26s; animation-delay:-19s; }
     .fav-sky.mix .fs-cloud:nth-of-type(1) { animation-delay:-4s; }
     @keyframes fs-drift { from { transform:translateX(-80px); } to { transform:translateX(calc(var(--fw-w,300px) + 30px)); } }
-    @media (prefers-reduced-motion:reduce) { .fs-sun, .fs-sun::before, .fs-cloud { animation:none; } }
+    @media (prefers-reduced-motion:reduce) { .fs-sun, .fs-cloud { animation:none; } }
     .fav-card > .tds-fx { z-index:-1; }
     /* The sky stays on the right half of the card and fades in from the left,
-       so the spot name and the wind number on the left stay clean. */
-    .fav-card > .tds-fx, .fav-card > .fav-sky { left:48%; border-top-left-radius:0; border-bottom-left-radius:0;
+       so the spot name and the wind number on the left stay clean. The gusts
+       do the same, paler, and the card itself never pulses. */
+    .fav-card > .fav-wind { opacity:.6; }
+    .fav-card > .tds-fx, .fav-card > .fav-sky, .fav-card > .fav-wind { left:48%; border-top-left-radius:0; border-bottom-left-radius:0;
       -webkit-mask:linear-gradient(90deg,transparent,#000 28%); mask:linear-gradient(90deg,transparent,#000 28%); }
     .fav-card > .tds-fx.rain s, .fav-card > .tds-fx.storm s { animation-name:fav-rain; width:2px; height:15px; top:-16px; background:linear-gradient(180deg,transparent,rgba(125,211,252,.95)); }
     .fav-card > .tds-fx.snow s { animation-name:fav-snow; }
@@ -846,11 +847,10 @@
     .fav-card.is-windy-1 { --fw-col:rgba(253,230,138,.35); --fw-speed:1.9; }
     .fav-card.is-windy-2 { --fw-col:rgba(251,191,36,.5); --fw-speed:1.5; }
     .fav-card.is-windy-3 { --fw-col:rgba(251,146,60,.75); --fw-speed:1; border-color:rgba(251,146,60,.6); }
-    .fav-card.is-windy-4 { --fw-col:rgba(248,113,113,.95); --fw-speed:.55; --fw-glow:rgba(248,113,113,.55); border-color:#f87171; animation:fav-gale 1.1s ease-in-out infinite; }
-    .fav-card.is-windy-5 { --fw-col:rgba(192,132,252,.95); --fw-speed:.38; --fw-glow:rgba(192,132,252,.6); border-color:#c084fc; animation:fav-gale .8s ease-in-out infinite; }
+    .fav-card.is-windy-4 { --fw-col:rgba(248,113,113,.95); --fw-speed:.55; border-color:#f87171; }
+    .fav-card.is-windy-5 { --fw-col:rgba(192,132,252,.95); --fw-speed:.38; border-color:#c084fc; }
     .fav-card.is-windy-4 .fav-wind path, .fav-card.is-windy-5 .fav-wind path { stroke-width:2.8; }
-    @keyframes fav-gale { 0%,100% { box-shadow:0 0 0 0 transparent; } 50% { box-shadow:0 0 14px 2px var(--fw-glow); } }
-    @media (prefers-reduced-motion:reduce) { .fav-wind s, .fav-card.is-windy-4, .fav-card.is-windy-5, .fav-turb svg { animation:none; } }
+    @media (prefers-reduced-motion:reduce) { .fav-wind s, .fav-turb svg { animation:none; } }
     .fav-trend { margin-left:5px; white-space:nowrap; color:var(--tdim); font-weight:600; }
     .fav-trend:empty { display:none; }
     .fav-trend.is-up { color:#4ade80; }
@@ -2546,7 +2546,8 @@ const FIRING_MIN_KN=15;
 // Measured speeds above which a favourite's card animates, five levels.
 // Strictly above, so 16 / 21 / 25 / 30 / 35 kn are the first speeds of each level.
 const FAV_WINDY_KN=[15,20,24,29,34];
-const FAV_WINDY_STREAKS=[0,1,2,3,5,6];
+// At most three gusts cross the card at once: colour and speed tell the levels apart.
+const FAV_WINDY_STREAKS=[0,1,1,2,2,3];
 const FAV_WINDY_CLASSES=['is-windy',...FAV_WINDY_KN.map((_,i)=>'is-windy-'+(i+1))];
 // The card says where the wind is heading when the forecast moves by at least
 // FAV_TREND_MIN_KN within the next FAV_TREND_HOURS hours.
@@ -2562,9 +2563,9 @@ const FAV_WIND_REFRESH_MS=60000;
 function favRefreshWind(){ document.querySelectorAll('.fav-card').forEach(c=>{ if(c._refreshWind) c._refreshWind(); }); }
 setInterval(()=>{ if(document.visibilityState==='visible') favRefreshWind(); },FAV_WIND_REFRESH_MS);
 const FAV_TURB_SVG='<svg viewBox="-11 -11 22 22"><g><path d="M0 0L1.7-10.5L-1.7-10.5Z"/><path d="M0 0L1.7-10.5L-1.7-10.5Z" transform="rotate(120)"/><path d="M0 0L1.7-10.5L-1.7-10.5Z" transform="rotate(240)"/><circle r="2"/></g></svg>';
-// Whole-card sky for a favourite in fine weather: sun (clear), sun + 2 clouds
-// (a few clouds), 3 clouds (overcast). No sun at night.
-const FAV_SKY_CLOUDS={sun:0,mix:2,cloud:3};
+// Whole-card sky for a favourite in fine weather: sun (clear), sun + 1 cloud
+// (a few clouds), 2 clouds (overcast). No sun at night.
+const FAV_SKY_CLOUDS={sun:0,mix:1,cloud:2};
 function favSkyHTML(code,day){
   const k=wxKind(code); if(!(k in FAV_SKY_CLOUDS)) return '';
   const sun=(k==='sun'||k==='mix')&&day!==false;
@@ -4978,8 +4979,9 @@ function renderHintChips(){
           card.classList.add('is-windy','is-windy-'+windy);
           const fx=document.createElement('span'); fx.className='fav-wind'; fx.setAttribute('aria-hidden','true');
           fx.innerHTML=('<s>'+FAV_GUST_SVG+'</s>').repeat(FAV_WINDY_STREAKS[windy]);
-          fx.style.setProperty('--fw-w',(card.offsetWidth||300)+'px');
           card.insertBefore(fx,card.firstChild);
+          // The gusts live on the right half: they travel that width, not the card's.
+          fx.style.setProperty('--fw-w',(fx.offsetWidth||160)+'px');
         }
       };
       // No mast nearby: fall back on the forecast for this hour, and say so -
