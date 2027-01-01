@@ -406,6 +406,13 @@
       font-size:.66rem; font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
     .fd-ribbon i b.off { font-weight:500; }
     .fd-ribbon i u { position:absolute; left:0; right:0; height:2px; border-radius:1px; }
+    /* On a wide row a full-width tick reads as the cap of its bar, not as a gust.
+       Give the row more height and draw the tick as a short dash that floats
+       clear of the bar, the way a phone's narrow columns already show it. */
+    @media (min-width:761px) {
+      .fd-ribbon { height:58px; }
+      .fd-ribbon i u { left:22%; right:22%; height:3px; border-radius:2px; }
+    }
     /* The one number a phone has room for: the strongest rideable hour. */
     .fd-ribbon i em { display:none; position:absolute; left:-10px; right:-10px; text-align:center;
       font-style:normal; font-size:.6rem; font-weight:700; line-height:1; color:var(--text); }
@@ -6644,8 +6651,8 @@ function renderGrid(){
     const ribbon=day.map((h,idx)=>{
       const lit=inValidRun[idx];
       // floor of 38% so the number always has a bar to sit in
-      const barPct=Math.max(38,Math.min(80,windBarPct(h.kn)+18));
-      const gustPct=h.gustKn?Math.max(barPct+6,Math.min(96,windBarPct(h.gustKn)+22)):0;
+      const barPct=Math.max(38,Math.min(74,windBarPct(h.kn)+18));
+      const gustPct=h.gustKn?Math.max(barPct+9,Math.min(96,windBarPct(h.gustKn)+22)):0;
       const bar=lit
         ?`<b style="height:${barPct}%;background:${windBarColor(h.kn)};color:${windTextColor(h.kn)}">${h.kn}</b>`
         :`<b class="off" style="height:${barPct}%;background:rgba(51,65,85,.45);color:var(--tdim)">${h.kn}</b>`;
