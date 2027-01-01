@@ -714,7 +714,8 @@
     /* A friend going today is drawn as a small rider's face, not a bare letter:
        a lone "M" read as a size or a label, not as a person on the water. */
     .chip-friend { display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:50%; margin-left:3px; line-height:0; overflow:hidden; border:1px solid rgba(255,255,255,.4); flex-shrink:0; }
-    .chip-friend svg { display:block; width:100%; height:100%; }
+    .chip-friend svg, .chip-friend img { display:block; width:100%; height:100%; object-fit:cover; }
+    .chip-friend.chip-me { width:20px; height:20px; border-color:#facc15; }
     .chip-days.cd-good    { background:rgba(34,197,94,.15);  color:#4ade80; }
     .chip-days.cd-ok      { background:rgba(34,197,94,.15);  color:#4ade80; }
     .chip-days.cd-none    { background:rgba(148,163,184,.1); color:var(--tdim); }
@@ -4723,10 +4724,12 @@ function friendFaceSVG(nick,used){
   const col=FRIEND_HELMETS[i];
   return `<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#fcd9b6"/><path d="M0 9.4a10 10 0 0 1 20 0z" fill="${col}"/><circle cx="6.9" cy="12" r="1.2" fill="#1f2937"/><circle cx="13.1" cy="12" r="1.2" fill="#1f2937"/><path d="M6.6 15q3.4 2.6 6.8 0" fill="none" stroke="#1f2937" stroke-width="1.3" stroke-linecap="round"/></svg>`;
 }
+// The spots where the signed-in rider has a confirmed session today.
+let _todayMineCache=new Set();
 async function _friendsGoingToday(){
   if(_todayAttendCache&&Date.now()-_todayAttendTs<60000) return _todayAttendCache;
   const sb=getSb(); const me=loadProfile().email;
-  const out={};
+  const out={}; const mine=new Set();
   if(sb&&me){
     const today=new Date().toISOString().slice(0,10);
     const{data,error}=await sb.from('session_attendances')
@@ -4734,11 +4737,11 @@ async function _friendsGoingToday(){
       .eq('session_date',today).eq('cancelled',false);
     if(error) console.error('[chips] attendance lookup failed:',error);
     for(const r of data||[]){
-      if(r.email===me) continue;
+      if(r.email===me){ mine.add(r.spot_name); continue; }
       (out[r.spot_name]=out[r.spot_name]||[]).push(r.nickname||r.email.split('@')[0]);
     }
   }
-  _todayAttendCache=out; _todayAttendTs=Date.now();
+  _todayAttendCache=out; _todayMineCache=mine; _todayAttendTs=Date.now();
   return out;
 }
 // Every upcoming rideable day, for the favourites you track with an alert.
@@ -5075,9 +5078,11 @@ function renderHintChips(){
         _noLive=false;
         l4badge.style.display='inline-flex';
         const ok=_dirSuitsSpot(live.dirDeg,_liveDirs);
-        // The measured gust, when the mast gives one above the mean: "25 kn G32".
-        const gust=live.gustKn!=null&&live.gustKn>live.speedKn?` G${live.gustKn}`:'';
-        l4txt.innerHTML=`${live.speedKn} kn${gust}${favDirHTML(live.dirDeg,ok)}`;
+        // The measured gust, when the mast gives one above the mean, is written
+        // as a range: "25-32 kn". The earlier "25 kn G32" left riders guessing
+        // what the G stood for.
+        const gust=live.gustKn!=null&&live.gustKn>live.speedKn?`-${live.gustKn}`:'';
+        l4txt.innerHTML=`${live.speedKn}${gust} kn${favDirHTML(live.dirDeg,ok)}`;
         l4.title=`Measured now at ${live.stationName} \u00b7 ${live.distanceKm.toFixed(1)} km away`+(gust?` \u00b7 gusts ${live.gustKn} kn`:'')+(ok?'':' \u00b7 not a direction this spot works in');
         showWind(live.speedKn,!ok);
         _showWx(_fxNow(chipBestForSpot(f.lat,f.lon)));
@@ -5092,6 +5097,19 @@ function renderHintChips(){
       // worth seeing on a calm day too.
       _friendsGoingToday().then(map=>{
         const usedHelmets=new Set();
+        // You first, with your own profile photo, when you confirmed a session
+        // here today: the card then says "you are on the list" at a glance.
+        if(_todayMineCache.has(f.name)){
+          const me=document.createElement('span');
+          me.className='chip-friend chip-me';
+          me.setAttribute('role','img');
+          me.setAttribute('aria-label','You are going today');
+          me.title='You are going today';
+          const url=loadProfile().avatar_url||_authSession?.user?.user_metadata?.avatar_url||_authSession?.user?.user_metadata?.picture||'';
+          if(url){ const im=document.createElement('img'); im.alt=''; im.src=url; im.onerror=()=>{ me.innerHTML=friendFaceSVG('me',usedHelmets); }; me.appendChild(im); }
+          else me.innerHTML=friendFaceSVG('me',usedHelmets);
+          l4.appendChild(me);
+        }
         for(const nick of (map[f.name]||[])){
           const b=document.createElement('span');
           b.className='chip-friend';

@@ -49,8 +49,8 @@ test('the reading is labelled LIVE, not left to the icon', async ({ gotoApp, pag
   const line = page.locator('.fav-card .fav-card-live').first();
   await expect(line.locator('.fav-live-badge')).toBeVisible();
   await expect(line.locator('.fav-live-badge')).toContainText('LIVE');
-  // The measured gust rides with the mean: 17 kn, gusts 21.
-  await expect(line).toContainText('17 kn G21 ↙ 61°');
+  // The measured gust rides with the mean, as a range: 17 to 21 kn.
+  await expect(line).toContainText('17-21 kn ↙ 61°');
 });
 
 test('the LIVE pill carries the app’s live pulse, not a bare word', async ({ gotoApp, page }) => {
@@ -325,7 +325,7 @@ test('the turbine slows as the wind drops and speeds up as it rises, without a r
   };
 
   const seen: number[] = [await dur()];
-  for (const kn of [27, 24, 21, 18, 15, 12, 9, 6]) { await read(kn); seen.push(await dur()); await expect(card.locator('.fav-card-live')).toContainText(`${kn} kn`); }
+  for (const kn of [27, 24, 21, 18, 15, 12, 9, 6]) { await read(kn); seen.push(await dur()); await expect(card.locator('.fav-card-live')).toContainText(new RegExp(`LIVE${kn}(-\\d+)? kn`)); }
   // 30 down to 6 kn in steps of 3: each step turns clearly slower than the one
   // before, by at least 15%, so a few knots are visible to the eye.
   for (let i = 1; i < seen.length; i++) expect(seen[i] / seen[i - 1], `step ${i}`).toBeGreaterThan(1.15);
@@ -363,7 +363,7 @@ test('the card shows the animated weather sign of the current hour', async ({ go
   // Rain at the spot falls across the whole card.
   await expect(card.locator('.tds-fx.rain s')).toHaveCount(8);
   expect(await card.locator('.tds-fx.rain s').first().evaluate(e => getComputedStyle(e).animationName)).toBe('fav-rain');
-  await expect(card.locator('.fav-card-live')).toContainText('17 kn');   // the live number is untouched
+  await expect(card.locator('.fav-card-live')).toContainText('17-21 kn');   // the live number is untouched
   await seedCode(0);    // clear sky: the sign follows the hour
   await expect(card.locator('.fav-wx .wxa')).toHaveAttribute('data-wx', 'sun');
   await expect(card.locator('.tds-fx')).toHaveCount(0);   // the rain stops with it
@@ -495,7 +495,7 @@ test('wind from a direction the spot does not work in: grey turbine, red directi
   const line = card.locator('.fav-card-live');
 
   await render(page, { live: live(107) });
-  await expect(line).toContainText('23 kn G27 ← 107° ✕');
+  await expect(line).toContainText('23-27 kn ← 107° ✕');
   await expect(line.locator('.fav-dir')).toHaveClass(/is-off/);
   await expect(card).toHaveClass(/is-offdir/);
   await expect(card).not.toHaveClass(/is-windy/);
@@ -508,7 +508,7 @@ test('wind from a direction the spot does not work in: grey turbine, red directi
 
   // The same wind from the west suits the spot: gusts, level colour, no cross.
   await render(page, { live: live(270) });
-  await expect(line).toContainText('23 kn G27 → 270°');
+  await expect(line).toContainText('23-27 kn → 270°');
   await expect(line).not.toContainText('✕');
   await expect(card).not.toHaveClass(/is-offdir/);
   await expect(card).toHaveClass(/is-windy-2/);
