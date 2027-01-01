@@ -215,7 +215,7 @@ test('adding a favourite picks up its webcam without a reload', async ({ gotoApp
 
 test('the card shows five wind strengths: over 15, 20, 24, 29 and 34 kn', async ({ gotoApp, page }) => {
   await gotoApp('signedIn');
-  const live = (kn: number) => ({ speedKn: kn, dirDeg: 235, gustKn: kn + 4, stationName: 'Cadzand wind', distanceKm: 5.4, ageMin: 3, viewerUrl: 'x' });
+  const live = (kn: number) => ({ speedKn: kn, dirDeg: 270, gustKn: kn + 4, stationName: 'Cadzand wind', distanceKm: 5.4, ageMin: 3, viewerUrl: 'x' });
   const card = page.locator('.fav-card').first();
 
   // [measured knots, level, streaks]
@@ -245,7 +245,7 @@ test('the card shows five wind strengths: over 15, 20, 24, 29 and 34 kn', async 
 
 test('a wind turbine turns on the card, faster as the live reading rises', async ({ gotoApp, page }) => {
   await gotoApp('signedIn');
-  const live = (kn: number) => ({ speedKn: kn, dirDeg: 235, gustKn: kn + 4, stationName: 'Cadzand wind', distanceKm: 5.4, ageMin: 3, viewerUrl: 'x' });
+  const live = (kn: number) => ({ speedKn: kn, dirDeg: 270, gustKn: kn + 4, stationName: 'Cadzand wind', distanceKm: 5.4, ageMin: 3, viewerUrl: 'x' });
   const card = page.locator('.fav-card').first();
   const dur = async () => parseFloat(await card.locator('.fav-turb svg').evaluate(e => getComputedStyle(e).animationDuration));
 
@@ -314,7 +314,7 @@ test('a stale forecast hour animates nothing', async ({ gotoApp, page }) => {
 
 test('the turbine slows as the wind drops and speeds up as it rises, without a reload', async ({ gotoApp, page }) => {
   await gotoApp('signedIn');
-  const live = (kn: number) => ({ speedKn: kn, dirDeg: 235, gustKn: kn + 4, stationName: 'Cadzand wind', distanceKm: 5.4, ageMin: 3, viewerUrl: 'x' });
+  const live = (kn: number) => ({ speedKn: kn, dirDeg: 270, gustKn: kn + 4, stationName: 'Cadzand wind', distanceKm: 5.4, ageMin: 3, viewerUrl: 'x' });
   await render(page, { live: live(30) });
   const card = page.locator('.fav-card').first();
   const dur = async () => parseFloat(await card.locator('.fav-turb svg').evaluate(e => getComputedStyle(e).animationDuration));
@@ -426,7 +426,7 @@ test('fine weather shows on the whole card: sun by day, clouds that drift', asyn
   // The sun's rays stand still.
   expect(await card.locator('.fs-sun').evaluate(e => getComputedStyle(e, '::before').animationName)).toBe('none');
   // The gusts stay on the right half too, so they never cross the spot name.
-  await page.evaluate(() => { (window as any)._rwsNearest = async () => ({ speedKn: 32, dirDeg: 235, gustKn: 36, stationName: 'x', distanceKm: 1, ageMin: 1, viewerUrl: 'x' }); return (document.querySelector('.fav-card') as any)._refreshWind(); });
+  await page.evaluate(() => { (window as any)._rwsNearest = async () => ({ speedKn: 32, dirDeg: 270, gustKn: 36, stationName: 'x', distanceKm: 1, ageMin: 1, viewerUrl: 'x' }); return (document.querySelector('.fav-card') as any)._refreshWind(); });
   const [wl, wr] = await half('.fav-wind');
   expect(wl).toBeGreaterThan(0.4); expect(wr).toBeLessThan(0.02);
 });
@@ -453,13 +453,13 @@ test('the kept forecast hours know day from night', async ({ gotoApp, page }) =>
 
 test('the card says where the wind is heading in the next three hours', async ({ gotoApp, page }) => {
   await gotoApp('signedIn');
-  const live = { speedKn: 18, dirDeg: 235, gustKn: 18, stationName: 'Cadzand wind', distanceKm: 5.4, ageMin: 3, viewerUrl: 'x' };
+  const live = { speedKn: 18, dirDeg: 270, gustKn: 18, stationName: 'Cadzand wind', distanceKm: 5.4, ageMin: 3, viewerUrl: 'x' };
   await render(page, { live });
   const card = page.locator('.fav-card').first();
   const line = card.locator('.fav-card-live');
   const trend = line.locator('.fav-trend');
   // A gust equal to the mean adds nothing to the line.
-  await expect(line).toContainText('18 kn ↗ 235°');
+  await expect(line).toContainText('18 kn → 270°');
   await expect(trend).toBeHidden();
 
   // [forecast m/s for now, +1h, +2h, +3h, +4h] -> expected trend text (or none)
@@ -485,4 +485,40 @@ test('the card says where the wind is heading in the next three hours', async ({
       if (want.startsWith('▲')) await expect(trend).toHaveClass(/is-up/); else await expect(trend).not.toHaveClass(/is-up/);
     } else await expect(trend).toBeHidden();
   }
+});
+
+test('wind from a direction the spot does not work in: grey turbine, red direction, no gusts', async ({ gotoApp, page }) => {
+  await gotoApp('signedIn');
+  // Riverwoods works in N, NE, W and NW. 107 degrees is none of them.
+  const live = (dir: number | null) => ({ speedKn: 23, dirDeg: dir, gustKn: 27, stationName: 'Cadzand wind', distanceKm: 5.4, ageMin: 3, viewerUrl: 'x' });
+  const card = page.locator('.fav-card').first();
+  const line = card.locator('.fav-card-live');
+
+  await render(page, { live: live(107) });
+  await expect(line).toContainText('23 kn G27 ← 107° ✕');
+  await expect(line.locator('.fav-dir')).toHaveClass(/is-off/);
+  await expect(card).toHaveClass(/is-offdir/);
+  await expect(card).not.toHaveClass(/is-windy/);
+  await expect(card.locator('.fav-wind')).toHaveCount(0);
+  // The turbine still turns at the wind's pace: it says how strong, not that it is on.
+  const turb = card.locator('.fav-turb');
+  await expect(turb).not.toHaveClass(/is-still/);
+  expect(await turb.locator('svg').evaluate(e => getComputedStyle(e).animationName)).toBe('fav-turb');
+  const grey = await turb.evaluate(e => getComputedStyle(e).color);
+
+  // The same wind from the west suits the spot: gusts, level colour, no cross.
+  await render(page, { live: live(270) });
+  await expect(line).toContainText('23 kn G27 → 270°');
+  await expect(line).not.toContainText('✕');
+  await expect(card).not.toHaveClass(/is-offdir/);
+  await expect(card).toHaveClass(/is-windy-2/);
+  expect(await turb.evaluate(e => getComputedStyle(e).color)).not.toBe(grey);
+
+  // The rule follows the wind without a reload, and an unknown direction claims nothing.
+  await page.evaluate(() => { (window as any)._rwsNearest = async () => ({ speedKn: 23, dirDeg: 180, gustKn: 23, stationName: 'x', distanceKm: 1, ageMin: 1, viewerUrl: 'x' }); return (document.querySelector('.fav-card') as any)._refreshWind(); });
+  await expect(card).toHaveClass(/is-offdir/);
+  await expect(card.locator('.fav-wind')).toHaveCount(0);
+  await render(page, { live: live(null) });
+  await expect(card).not.toHaveClass(/is-offdir/);
+  await expect(card).toHaveClass(/is-windy-2/);
 });
