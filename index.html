@@ -870,6 +870,13 @@
     .fav-dir.is-off { color:#f87171; font-weight:700; }
     .fav-trend { margin-left:5px; white-space:nowrap; color:var(--tdim); font-weight:600; }
     .fav-trend:empty { display:none; }
+    /* The forecast trend always takes the last line of the card, under the
+       reading, so it sits at the same place on every card. The webcam button
+       follows it there. */
+    .fav-brk { display:none; flex-basis:100%; height:0; order:9; }
+    .fav-card-live.has-trend .fav-brk { display:block; }
+    .fav-card-live.has-trend .fav-trend { order:10; margin-left:calc(.92em + 6px); }
+    .fav-card-live.has-trend .fav-cam-btn { order:11; }
     .fav-trend.is-up { color:#4ade80; }
     .fav-card-live.is-firing { color:#fb923c; font-weight:700; }
     .fav-card-x { position:absolute; top:7px; right:8px; font-size:.7rem; opacity:.55; line-height:1;
@@ -5059,12 +5066,14 @@ function renderHintChips(){
       };
       // Where the wind is heading, after the reading: "\u25B2 28 kn 16h". A triangle,
       // because the slanted arrows already give the wind direction on this line.
+      const l4brk=document.createElement('i'); l4brk.className='fav-brk'; l4.appendChild(l4brk);
       const l4trend=document.createElement('span'); l4trend.className='fav-trend'; l4.appendChild(l4trend);
       const _showTrend=show=>{
         const t=show?_fxTrend(chipBestForSpot(f.lat,f.lon)):null;
         l4trend.textContent=t?`${t.up?'\u25B2':'\u25BC'} ${t.kn} kn ${t.hour}h`:'';
         l4trend.title=t?`Forecast: ${t.up?'rising':'dropping'} to ${t.kn} kn around ${t.hour}h`:'';
         l4trend.classList.toggle('is-up',!!t&&t.up);
+        l4.classList.toggle('has-trend',!!t);
       };
       const _forecastWind=()=>{
         const now=_fxNow(chipBestForSpot(f.lat,f.lon));
