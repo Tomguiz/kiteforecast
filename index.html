@@ -789,6 +789,7 @@
     .fav-wind s:nth-child(3) { --fw-top:32%; --fw-size:1.15; --fw-d:3.6s; --fw-delay:.6s; }
     .fav-wind s:nth-child(4) { --fw-top:74%; --fw-size:.7; --fw-d:2.3s; --fw-delay:1.9s; }
     .fav-wind s:nth-child(5) { --fw-top:20%; --fw-size:.9; --fw-d:2.9s; --fw-delay:2.4s; }
+    .fav-wind s:nth-child(6) { --fw-top:46%; --fw-size:1.05; --fw-d:2.5s; --fw-delay:.3s; }
     @keyframes fav-wind {
       0%   { transform:translate(-60px,0); opacity:0; }
       12%  { opacity:1; }
@@ -833,19 +834,26 @@
     @keyframes fav-snow { 0% { transform:translate(0,0); } 50% { transform:translate(5px,90px); } 100% { transform:translate(-3px,180px); } }
     .fav-wx { position:absolute; right:64px; bottom:52px; font-size:13px; line-height:1; pointer-events:none; }
     .fav-turb.is-still { opacity:.55; }
-    .fav-card.is-windy-1 .fav-turb { color:#fbbf24; }
-    .fav-card.is-windy-2 .fav-turb { color:#fb923c; }
-    .fav-card.is-windy-3 .fav-turb { color:#f87171; }
+    .fav-card.is-windy-1 .fav-turb { color:#fde68a; }
+    .fav-card.is-windy-2 .fav-turb { color:#fbbf24; }
+    .fav-card.is-windy-3 .fav-turb { color:#fb923c; }
+    .fav-card.is-windy-4 .fav-turb { color:#f87171; }
+    .fav-card.is-windy-5 .fav-turb { color:#c084fc; }
     /* Three strengths, read off the live mast: a breeze (over 20 kn), properly
        windy (over 24), and a lot of wind (over 29) - more streaks, faster,
        brighter, and at the top level the card border pulses too. */
     .fav-card.is-windy { isolation:isolate; }
-    .fav-card.is-windy-1 { --fw-col:rgba(251,191,36,.5); --fw-speed:1.5; }
-    .fav-card.is-windy-2 { --fw-col:rgba(251,146,60,.75); --fw-speed:1; border-color:rgba(251,146,60,.6); }
-    .fav-card.is-windy-3 { --fw-col:rgba(248,113,113,.95); --fw-speed:.45; border-color:#f87171; animation:fav-gale 1.1s ease-in-out infinite; }
-    .fav-card.is-windy-3 .fav-wind path { stroke-width:2.8; }
-    @keyframes fav-gale { 0%,100% { box-shadow:0 0 0 0 rgba(248,113,113,0); } 50% { box-shadow:0 0 14px 2px rgba(248,113,113,.55); } }
-    @media (prefers-reduced-motion:reduce) { .fav-wind s, .fav-card.is-windy-3, .fav-turb svg { animation:none; } }
+    .fav-card.is-windy-1 { --fw-col:rgba(253,230,138,.35); --fw-speed:1.9; }
+    .fav-card.is-windy-2 { --fw-col:rgba(251,191,36,.5); --fw-speed:1.5; }
+    .fav-card.is-windy-3 { --fw-col:rgba(251,146,60,.75); --fw-speed:1; border-color:rgba(251,146,60,.6); }
+    .fav-card.is-windy-4 { --fw-col:rgba(248,113,113,.95); --fw-speed:.55; --fw-glow:rgba(248,113,113,.55); border-color:#f87171; animation:fav-gale 1.1s ease-in-out infinite; }
+    .fav-card.is-windy-5 { --fw-col:rgba(192,132,252,.95); --fw-speed:.38; --fw-glow:rgba(192,132,252,.6); border-color:#c084fc; animation:fav-gale .8s ease-in-out infinite; }
+    .fav-card.is-windy-4 .fav-wind path, .fav-card.is-windy-5 .fav-wind path { stroke-width:2.8; }
+    @keyframes fav-gale { 0%,100% { box-shadow:0 0 0 0 transparent; } 50% { box-shadow:0 0 14px 2px var(--fw-glow); } }
+    @media (prefers-reduced-motion:reduce) { .fav-wind s, .fav-card.is-windy-4, .fav-card.is-windy-5, .fav-turb svg { animation:none; } }
+    .fav-trend { margin-left:5px; white-space:nowrap; color:var(--tdim); font-weight:600; }
+    .fav-trend:empty { display:none; }
+    .fav-trend.is-up { color:#4ade80; }
     .fav-card-live.is-firing { color:#fb923c; font-weight:700; }
     .fav-card-x { position:absolute; top:7px; right:8px; font-size:.7rem; opacity:.55; line-height:1;
       padding:2px 4px; border-radius:5px; cursor:pointer; }
@@ -2535,10 +2543,14 @@ let SMS_RELEASED = false;
 let NEARBY_RELEASED = true;
 
 const FIRING_MIN_KN=15;
-// Measured speeds above which a favourite's card animates: [breeze, windy, a lot].
-// Strictly above, so 21 / 25 / 30 kn are the first speeds of each level.
-const FAV_WINDY_KN=[20,24,29];
-const FAV_WINDY_STREAKS=[0,2,3,5];
+// Measured speeds above which a favourite's card animates, five levels.
+// Strictly above, so 16 / 21 / 25 / 30 / 35 kn are the first speeds of each level.
+const FAV_WINDY_KN=[15,20,24,29,34];
+const FAV_WINDY_STREAKS=[0,1,2,3,5,6];
+const FAV_WINDY_CLASSES=['is-windy',...FAV_WINDY_KN.map((_,i)=>'is-windy-'+(i+1))];
+// The card says where the wind is heading when the forecast moves by at least
+// FAV_TREND_MIN_KN within the next FAV_TREND_HOURS hours.
+const FAV_TREND_MIN_KN=4, FAV_TREND_HOURS=3;
 // The turbine stands still below FAV_TURB_MIN_KN. From there one turn lasts
 // (24/kn)^1.5 seconds, kept between FAV_TURB_MIN_S and FAV_TURB_MAX_S: 24 kn is
 // one turn a second, and the power makes each few knots visibly different
@@ -3896,6 +3908,22 @@ function _fxNow(entry){
   const hit=hrs.h.find(x=>x.t===nowH);
   return hit&&hit.kn!=null?{kn:hit.kn,dir:hit.dir,code:hit.code??null,day:hit.day!==0}:null;
 }
+// Where the forecast wind goes in the next FAV_TREND_HOURS hours, measured
+// against the forecast for the current hour: the hour that moves furthest, if
+// it moves by FAV_TREND_MIN_KN or more. {up,kn,hour} or null.
+function _fxTrend(entry){
+  const hrs=entry&&entry.hrs; if(!hrs||!hrs.h) return null;
+  const nowH=new Date(Date.now()+hrs.utc*1000).toISOString().slice(0,13);
+  const i=hrs.h.findIndex(x=>x.t===nowH);
+  if(i<0||hrs.h[i].kn==null) return null;
+  let best=null;
+  for(const x of hrs.h.slice(i+1,i+1+FAV_TREND_HOURS)){
+    if(x.kn==null) continue;
+    const d=x.kn-hrs.h[i].kn;
+    if(Math.abs(d)>=FAV_TREND_MIN_KN&&(!best||Math.abs(d)>Math.abs(best.d))) best={d,kn:x.kn,hour:parseInt(x.t.slice(11,13),10)};
+  }
+  return best?{up:best.d>0,kn:best.kn,hour:best.hour}:null;
+}
 
 // Count a spot's rideable days out of one forecast payload. Shared by the
 // bundled and the per-spot path so the two can never disagree.
@@ -4944,7 +4972,7 @@ function renderHintChips(){
         const windy=FAV_WINDY_KN.filter(k=>(kn||0)>k).length;
         if(String(windy)===card.dataset.windy) return;
         card.dataset.windy=String(windy);
-        card.classList.remove('is-windy','is-windy-1','is-windy-2','is-windy-3');
+        card.classList.remove(...FAV_WINDY_CLASSES);
         card.querySelector('.fav-wind')?.remove();
         if(windy){
           card.classList.add('is-windy','is-windy-'+windy);
@@ -4979,9 +5007,19 @@ function renderHintChips(){
         const sig=now.code+'|'+(now.day?1:0);
         if(wxEl.dataset.code!==sig){ wxEl.dataset.code=sig; wxEl.innerHTML=wxSignHTML(now.code); _showFx(now.code,now.day); }
       };
+      // Where the wind is heading, after the reading: "\u25B2 28 kn 16h". A triangle,
+      // because the slanted arrows already give the wind direction on this line.
+      const l4trend=document.createElement('span'); l4trend.className='fav-trend'; l4.appendChild(l4trend);
+      const _showTrend=show=>{
+        const t=show?_fxTrend(chipBestForSpot(f.lat,f.lon)):null;
+        l4trend.textContent=t?`${t.up?'\u25B2':'\u25BC'} ${t.kn} kn ${t.hour}h`:'';
+        l4trend.title=t?`Forecast: ${t.up?'rising':'dropping'} to ${t.kn} kn around ${t.hour}h`:'';
+        l4trend.classList.toggle('is-up',!!t&&t.up);
+      };
       const _forecastWind=()=>{
         const now=_fxNow(chipBestForSpot(f.lat,f.lon));
         _showWx(now);
+        _showTrend(!_noLive||!!now);
         if(!_noLive) return;
         if(!now){ l4txt.textContent='No live reading'; l4.title=''; showWind(null); return; }
         const deg=now.dir==null?'':` ${dirArrow(now.dir)} ${Math.round(now.dir)}\u00b0`;
@@ -5002,10 +5040,13 @@ function renderHintChips(){
         _noLive=false;
         l4badge.style.display='inline-flex';
         const deg=live.dirDeg==null?'':` ${dirArrow(live.dirDeg)} ${Math.round(live.dirDeg)}\u00b0`;
-        l4txt.textContent=`${live.speedKn} kn${deg}`;
-        l4.title=`Measured now at ${live.stationName} \u00b7 ${live.distanceKm.toFixed(1)} km away`;
+        // The measured gust, when the mast gives one above the mean: "25 kn G32".
+        const gust=live.gustKn!=null&&live.gustKn>live.speedKn?` G${live.gustKn}`:'';
+        l4txt.textContent=`${live.speedKn} kn${gust}${deg}`;
+        l4.title=`Measured now at ${live.stationName} \u00b7 ${live.distanceKm.toFixed(1)} km away`+(gust?` \u00b7 gusts ${live.gustKn} kn`:'');
         showWind(live.speedKn);
         _showWx(_fxNow(chipBestForSpot(f.lat,f.lon)));
+        _showTrend(true);
         const firing=_rwsIsFiringNow(live.speedKn,live.dirDeg,_liveDirs);
         l4.classList.toggle('is-firing',firing); l4ico.textContent=firing?'\uD83D\uDD25':'\uD83D\uDCE1';
       }).catch(_liveMissing);
