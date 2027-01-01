@@ -7791,7 +7791,17 @@ function renderBurgerList(){
       <span class="burger-item-badge" id="burger_${key}_badge"></span>
     </button>`;
   }).join('');
-  updateTabBadges(); // recompute counts (burger badge spans are populated by _setTabBadge once wired)
+  // The list is rebuilt empty on every open. Copy the counts the menu button is
+  // already showing onto their lines at once, so the button's number always has
+  // a line that carries it, even when the refresh below is slow, fails, or
+  // skips a section.
+  for(const key of Object.keys(SECTIONS)){
+    const src=SECTIONS[key].badge&&$(SECTIONS[key].badge), bb=$('burger_'+key+'_badge');
+    if(!src||!bb) continue;
+    const n=src.style.display!=='none'?(parseInt(src.textContent,10)||0):0;
+    bb.textContent=n; bb.classList.toggle('visible',n>0);
+  }
+  updateTabBadges(); // then recompute the counts
 }
 function openBurger(){
   renderBurgerList();
@@ -9534,7 +9544,7 @@ async function updateTabBadges(){
       const unseen=reviewedIds.filter(id=>!seen.has(id)).length;
       _setTabBadge('ppContribCount', unseen);
     }catch{}
-  }
+  } else _setTabBadge('ppContribCount',0);   // a hidden section counts nothing
 
   // Admin — total pending items needing review (resolved as they're reviewed).
   if(loadProfile().isAdmin && $('ppTabAdmin') && $('ppTabAdmin').style.display!=='none'){
@@ -9546,7 +9556,7 @@ async function updateTabBadges(){
       ]);
       _setTabBadge('ppAdminCount',(s.count||0)+(u.count||0)+(c.count||0));
     }catch{}
-  }
+  } else _setTabBadge('ppAdminCount',0);
 }
 
 // Back-compat alias — existing callers use updateFriendRequestBadge()

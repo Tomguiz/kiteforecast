@@ -117,3 +117,19 @@ test('a pending friend request badges the burger dot but not the profile dot', a
   await expect(page.locator('#burgerDot')).toHaveClass(/visible/);
   await expect(page.locator('#profileDot')).not.toHaveClass(/visible/);
 });
+
+test('the number on the menu button is carried by a line of the menu', async ({ gotoApp, page }) => {
+  await gotoApp('signedIn');
+  // The refresh is slow, fails or skips a section: the button still shows a
+  // count, and the rebuilt list must show which line it belongs to.
+  await page.evaluate(() => {
+    (window as any).updateTabBadges = async () => {};
+    _setTabBadge('ppFriendReqCount', 2);
+  });
+  await expect(page.locator('#burgerDot')).toHaveText('2');
+  await page.locator('#burgerBtn').click();
+  const badge = page.locator('#burger_friends_badge');
+  await expect(badge).toBeVisible();
+  await expect(badge).toHaveText('2');
+  await expect(page.locator('#burger_notifs_badge')).toBeHidden();
+});
